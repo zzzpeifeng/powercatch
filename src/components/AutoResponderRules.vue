@@ -57,7 +57,7 @@
               <span class="detail-label">响应：</span>
               <span class="detail-value">
                 <span class="status-badge" :class="getStatusClass(rule.response.statusCode)">{{ rule.response.statusCode }}</span>
-                <span v-if="rule.response.delay > 0" class="delay-badge">⏱️ {{ rule.response.delay }}ms</span>
+                <span v-if="rule.response.delay > 0" class="delay-badge">{{ rule.response.delay }}ms</span>
                 <span class="body-preview">{{ getBodyPreview(rule.response.body) }}</span>
               </span>
             </div>
@@ -65,10 +65,10 @@
 
           <div class="rule-actions">
             <button class="btn-icon small" @click="handleEdit(rule)" title="编辑">
-              ✏️
+              编辑
             </button>
             <button class="btn-icon small" @click="handleDelete(rule.id)" title="删除">
-              🗑️
+              删除
             </button>
           </div>
         </div>
@@ -547,7 +547,7 @@ input:checked + .toggle-slider:before {
 }
 
 .detail-value {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--color-primary);
   word-break: break-all;
   display: flex;
@@ -588,12 +588,12 @@ input:checked + .toggle-slider:before {
 }
 
 .delay-badge {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
 }
 
 .body-preview {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   max-width: 200px;
   overflow: hidden;
@@ -760,7 +760,7 @@ input:checked + .toggle-slider:before {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 13px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   resize: vertical;
   transition: border-color 0.15s;
 }

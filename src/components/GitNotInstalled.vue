@@ -1,7 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-center py-16 px-4">
     <!-- 图标 -->
-    <div class="text-6xl mb-6">⚠️</div>
 
     <!-- 标题 -->
     <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-3">

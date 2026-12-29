@@ -17,7 +17,7 @@
         class="btn btn-sm btn-ghost text-xs"
         @click="copyAll"
       >
-        📋 复制全部
+         复制全部
       </button>
     </div>
 
@@ -39,7 +39,7 @@
             class="btn btn-sm btn-ghost text-xs"
             @click="copyCurl"
           >
-            📋 复制
+             复制
           </button>
         </div>
         <pre class="code-block text-xs p-3 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 max-w-full"><code class="font-mono text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">{{ scenario.curl }}</code></pre>
@@ -53,7 +53,7 @@
             class="btn btn-sm btn-ghost text-xs"
             @click="copyPython"
           >
-            📋 复制
+             复制
           </button>
         </div>
         <pre class="code-block text-xs p-3 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 max-w-full"><code class="font-mono text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">{{ scenario.pythonAssertion }}</code></pre>

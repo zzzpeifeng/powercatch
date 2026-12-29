@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full overflow-y-auto bg-gray-50 dark:bg-gray-900">
+  <div class="page h-full overflow-y-auto">
     <!-- 顶部导航栏 -->
     <div class="sticky top-0 z-10 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -208,7 +208,7 @@ const phaseBadgeClass = computed(() => {
     cloning: 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400',
     scanning: 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400',
     'scan-failed': 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-600 dark:text-yellow-400',
-    'code-exploring': 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400',
+    'code-exploring': 'bg-[var(--accent-soft)] text-[var(--accent-text)]',
     analyzing: 'bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400',
     'test-generating': 'bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400',
     generating: 'bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400',

@@ -803,7 +803,8 @@ export const TEMPLATE_VARIABLES: TemplateVariable[] = [
   { key: '{request_method}', description: '请求方法（GET/POST 等）' },
   { key: '{request_headers_a}', description: '设备 A 的请求头' },
   { key: '{request_headers_b}', description: '设备 B 的请求头' },
-  { key: '{diff_result}', description: '（推荐）diff 引擎算出的结构化差异文本，替代原始 body' },
+  { key: '{diff_result}', description: '（推荐）已分级的结构化差异文本，替代原始 body' },
+  { key: '{classified_diff}', description: '与 {diff_result} 相同的分级差异文本' },
   { key: '{url_a}', description: '请求 A 的完整 URL' },
   { key: '{url_b}', description: '请求 B 的完整 URL' },
   { key: '{status_a}', description: '请求 A 的状态码' },
@@ -822,11 +823,11 @@ export const DEFAULT_PROMPT_V1 = `你是一个接口数据对比分析专家。�
 【设备 B】: {device_b_name} ({client_ip_b})
 
 【结构化差异（推荐主要依据）】:
-{diff_result}
+{classified_diff}
 
 说明：
-- 默认请基于 {diff_result} 中的 +（新增）/-（删除）/~（修改）标记分析差异。
-- 若 {diff_result} 显示"已回退原始报文"，说明 diff 引擎计算失败或响应体过大，可参考下列原始字段（仅在需要时）：
+- 默认请基于 {classified_diff} 中的 +（新增）/-（删除）/~（修改）标记分析差异。业务差异优先，噪声已省略。
+- 若 {classified_diff} 显示"已回退原始报文"，说明 diff 引擎计算失败或响应体过大，可参考下列原始字段（仅在需要时）：
   - 设备 A 响应体: {response_a_json}
   - 设备 B 响应体: {response_b_json}
   - 设备 A 请求体: {request_body_a}
@@ -867,9 +868,9 @@ export const DEFAULT_PROMPT_V2 = `对比以下两个请求的结构化差异。
 设备B ({device_b_name})
 
 【结构化差异】:
-{diff_result}
+{classified_diff}
 
-（若 diff_result 为空或显示"已回退原始报文"，可参考原始响应体：{response_a_json} / {response_b_json}）
+（若 classified_diff 为空或显示"已回退原始报文"，可参考原始响应体：{response_a_json} / {response_b_json}）
 
 忽略所有 ID、时间戳、URL 等动态字段。
 只关注业务字段差异：金额、状态、数量、结构。
@@ -1438,6 +1439,8 @@ export interface DiffResult {
       responseBody: { changes: number }
     }
   }
+  /** 两侧 HTTP 状态码。分级文本据此写出具体的 200 → 400；未响应时为 null */
+  statusCode?: { left?: number | null; right?: number | null }
   requestHeaders: {
     added: Record<string, string>
     removed: Record<string, string>

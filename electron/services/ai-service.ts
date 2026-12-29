@@ -2,6 +2,7 @@
  * AI 大模型 API 调用服务
  * 支持 OpenAI 兼容接口（GPT/Claude/国产大模型）
  */
+import { createHash } from 'crypto'
 import OpenAI from 'openai'
 import type { CaptureRequest, CompareRequest, CompareResult, DiffResult, IgnoreSuggestion, TemplateVariable } from '../../src/services/types'
 import { TEMPLATE_VARIABLES } from '../../src/services/types'
@@ -87,12 +88,13 @@ export function fillPromptTemplate(
       `=== 请求B响应体(前4000字符) ===\n${(requestB.responseBody || '').slice(0, 4000)}`
   }
 
-  // 若模板含 {diff_result}，则跳过旧 body 变量注入，确保降本生效
-  const useDiffResult = template.includes('{diff_result}')
+  // 含分级差异变量时跳过旧 body 注入，确保降本生效
+  const useDiffResult = template.includes('{diff_result}') || template.includes('{classified_diff}')
 
   const variables: Record<string, string> = {
-    // —— 新增：结构化差异（核心优化）——
+    // 分级后的差异文本。两个变量内容相同，自定义模板继续用 {diff_result}
     '{diff_result}': diffText,
+    '{classified_diff}': diffText,
     // —— 保留：旧变量，确保用户自定义模板仍可工作；useDiffResult 时置空避免降本失效 ——
     '{path}': requestA.path,
     '{device_a_name}': requestA.deviceName || requestA.clientIp,
@@ -191,13 +193,17 @@ const compareCache = new Map<string, CompareCacheEntry>()
  * @param request 对比请求
  * @returns 稳定 key 字符串
  */
+function bodyDigest(body: string): string {
+  return createHash('sha256').update(body).digest('hex').slice(0, 16)
+}
+
 export function cacheKey(request: CompareRequest): string {
   const sig = (r: any) => ({
     m: r.method, p: r.path, u: r.url, s: r.statusCode,
     c: r.clientIp, d: r.deviceName,
     h: r.requestHeaders, rh: r.responseHeaders,
-    rbl: (r.requestBody || '').length, rbs: (r.requestBody || '').slice(0, 200),
-    abl: (r.responseBody || '').length, abs: (r.responseBody || '').slice(0, 200),
+    rbh: bodyDigest(r.requestBody || ''),
+    abh: bodyDigest(r.responseBody || ''),
   })
   const raw = JSON.stringify({
     m: request.modelName,

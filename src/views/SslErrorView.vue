@@ -1,11 +1,11 @@
 <template>
-  <div class="ssl-error-view">
+  <div class="ssl-error-view page" style="padding:16px 20px;overflow:auto;height:100%">
     <div class="view-header">
       <h1 class="view-title">SSL 错误诊断</h1>
       <div class="header-actions">
-        <button class="btn-secondary" @click="handleRefresh">刷新</button>
-        <button class="btn-secondary" @click="handleExportReport">导出报告</button>
-        <button class="btn-danger" @click="handleClear">清空</button>
+        <button class="btn btn-secondary" @click="handleRefresh">刷新</button>
+        <button class="btn btn-secondary" @click="handleExportReport">导出报告</button>
+        <button class="btn btn-danger" @click="handleClear">清空</button>
       </div>
     </div>
 
@@ -14,8 +14,8 @@
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="stat-card"><div class="stat-value">{{ summary.totalErrors }}</div><div class="stat-label">总错误</div></div>
         <div class="stat-card"><div class="stat-value">{{ summary.uniqueDomains }}</div><div class="stat-label">涉及域名</div></div>
-        <div class="stat-card"><div class="stat-value text-yellow-600">{{ summary.pinnedDomainErrors }}</div><div class="stat-label">证书固定(可忽略)</div></div>
-        <div class="stat-card"><div class="stat-value text-red-600">{{ summary.totalErrors - summary.pinnedDomainErrors }}</div><div class="stat-label">待处理</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--warn)">{{ summary.pinnedDomainErrors }}</div><div class="stat-label">证书固定(可忽略)</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--err)">{{ summary.totalErrors - summary.pinnedDomainErrors }}</div><div class="stat-label">待处理</div></div>
       </div>
     </div>
 
@@ -23,8 +23,8 @@
       <h2 class="text-lg font-semibold mb-3">错误类型</h2>
       <div v-for="(count, type) in summary.errorsByType" :key="type" class="flex items-center gap-3 mb-2">
         <span class="w-32 text-xs">{{ formatType(type) }}</span>
-        <div class="flex-1 bg-gray-200 rounded h-2 overflow-hidden">
-          <div class="h-full bg-blue-500 rounded" :style="{ width: getBarWidth(Number(count)) + '%' }"></div>
+        <div class="flex-1 rounded h-2 overflow-hidden" style="background:var(--surface-3)">
+          <div class="h-full rounded" :style="{ width: getBarWidth(Number(count)) + '%', background: 'var(--accent)' }"></div>
         </div>
         <span class="w-16 text-xs text-right">{{ count }}次</span>
       </div>
@@ -38,12 +38,12 @@
           <tr v-for="(item, idx) in summary.topErrorDomains" :key="idx" class="border-b">
             <td class="py-1 font-mono text-xs">{{ item.domain }}</td>
             <td class="py-1">{{ item.count }}</td>
-            <td class="py-1 text-xs text-gray-500">{{ isPinned(item.domain) ? '证书固定' : '需检查' }}</td>
+            <td class="py-1 text-xs" style="color:var(--text-2)">{{ isPinned(item.domain) ? '证书固定' : '需检查' }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <div v-else class="card p-8 text-center text-gray-400">暂无SSL错误记录</div>
+    <div v-else class="card p-8 text-center" style="color:var(--text-3)">暂无SSL错误记录</div>
   </div>
 </template>
 

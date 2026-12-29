@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-accent="blue" data-accent-default="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PowerCatch 重设计 · 布局 A</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="mockup.css" />
+</head>
+<body>
+  <div class="review-bar">
+    <a class="back" href="index.html">← 评审目录</a>
+    <span class="brand">布局 A · 抓包工作台</span>
+    <span class="muted">默认强调色 Blue · 1400×900</span>
+    <span class="spacer"></span>
+    <div class="seg">
+      <a class="seg-link is-on" href="main-layout-a.html">布局 A</a>
+      <a class="seg-link" href="main-layout-b.html">布局 B</a>
+    </div>
+    <div class="seg">
+      <button type="button" data-set-theme="light">浅色</button>
+      <button type="button" data-set-theme="dark">深色</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="window">
+      <header class="titlebar">
+        <div class="traffic"><i class="c"></i><i class="m"></i><i class="x"></i></div>
+        <span class="app-name">PowerCatch</span>
+        <span class="route">抓包</span>
+        <div class="tb-actions">
+          <button class="btn btn-ghost" type="button">
+            <svg class="ico ico-14" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+            命令
+            <span class="kbd">⌘K</span>
+          </button>
+          <button class="btn btn-icon" type="button" title="设置">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="domainbar">
+        <span class="muted" style="font-size:12px;color:var(--text-3)">域名</span>
+        <span class="chip"><b>*.shop.example</b></span>
+        <span class="chip"><b>api.shop.example</b></span>
+        <span class="chip"><b>pay.shop.example</b></span>
+        <input class="input" style="flex:1;min-width:120px;border:0;background:transparent;box-shadow:none" placeholder="输入域名后回车，支持 * 通配符" />
+      </div>
+
+      <div class="toolbar">
+        <button class="rec is-on" type="button"><span class="dot"></span>录制中</button>
+        <span class="stats">已捕获 <strong>186</strong> · 过滤后 <strong>42</strong> · 已选 <strong>2/2</strong></span>
+        <div class="grow"></div>
+        <div class="tb-group">
+          <button class="btn btn-secondary" type="button">
+            <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z"/></svg>
+            拦截
+          </button>
+          <button class="btn btn-secondary" type="button">
+            <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/><path d="M16 10l4 2-4 2"/></svg>
+            映射
+          </button>
+          <button class="btn btn-secondary" type="button">
+            <svg class="ico ico-14" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+            会话
+          </button>
+          <span class="tb-sep"></span>
+          <button class="btn btn-primary" type="button">
+            <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M8 8h8v8H8z"/><path d="M4 12h4M16 12h4M12 4v4M12 16v4"/></svg>
+            AI 对比
+          </button>
+          <button class="btn btn-secondary" type="button">导出</button>
+          <button class="btn btn-ghost btn-danger" type="button">清空</button>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="split-h">
+          <aside class="pane-list">
+            <div class="list-tools">
+              <div class="viewseg">
+                <button class="is-on" type="button">列表</button>
+                <button type="button">分组</button>
+                <button type="button">树状</button>
+              </div>
+              <input class="input" style="flex:1" placeholder="搜索路径、状态码、方法…" />
+              <button class="btn btn-secondary" type="button">过滤 · 2</button>
+            </div>
+            <div class="req-table">
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-GET">GET</span>
+                <div class="pathline"><div class="path">/api/v1/user/profile</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">86ms</span><span class="time">16:42:11</span>
+              </div>
+              <div class="req-row is-sel">
+                <input type="checkbox" checked /><span class="method m-POST">POST</span>
+                <div class="pathline"><div class="path">/api/v1/order</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">201</span><span class="dur">186ms</span><span class="time">16:42:14</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" checked /><span class="method m-POST">POST</span>
+                <div class="pathline"><div class="path">/api/v1/order</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">201</span><span class="dur">214ms</span><span class="time">16:42:18</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-GET">GET</span>
+                <div class="pathline"><div class="path">/api/v1/cart</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">54ms</span><span class="time">16:42:19</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-POST">POST</span>
+                <div class="pathline"><div class="path">/api/v1/pay/prepay</div><div class="host">pay.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">312ms</span><span class="time">16:42:21</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-GET">GET</span>
+                <div class="pathline"><div class="path">/api/v1/coupon/available</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">71ms</span><span class="time">16:42:22</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-PATCH">PATCH</span>
+                <div class="pathline"><div class="path">/api/v1/order/ord_9f2a/address</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">128ms</span><span class="time">16:42:24</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-GET">GET</span>
+                <div class="pathline"><div class="path">/api/v1/order/ord_9f2a</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">63ms</span><span class="time">16:42:25</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-DELETE">DELETE</span>
+                <div class="pathline"><div class="path">/api/v1/cart/items/sku_4412</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">204</span><span class="dur">48ms</span><span class="time">16:42:26</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-PUT">PUT</span>
+                <div class="pathline"><div class="path">/api/v1/user/address/default</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">97ms</span><span class="time">16:42:28</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-GET">GET</span>
+                <div class="pathline"><div class="path">/cdn/shop/banner.json</div><div class="host">cdn.shop.example</div></div>
+                <span class="st-3">304</span><span class="dur">42ms</span><span class="time">16:42:28</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-POST">POST</span>
+                <div class="pathline"><div class="path">/api/v1/pay/confirm</div><div class="host">pay.shop.example</div></div>
+                <span class="st-4">402</span><span class="dur">380ms</span><span class="time">16:42:31</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-WS">WS</span>
+                <div class="pathline"><div class="path">/ws/order/ord_9f2a</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">101</span><span class="dur">—</span><span class="time">16:42:32</span>
+              </div>
+              <div class="req-row">
+                <input type="checkbox" /><span class="method m-GET">GET</span>
+                <div class="pathline"><div class="path">/api/v1/recommend?scene=pay_success</div><div class="host">api.shop.example</div></div>
+                <span class="st-2">200</span><span class="dur">119ms</span><span class="time">16:42:33</span>
+              </div>
+            </div>
+          </aside>
+
+          <section class="pane-detail">
+            <div class="detail-head">
+              <div class="detail-url">
+                <span class="method m-POST">POST</span>
+                <span class="url">https://api.shop.example/api/v1/order</span>
+              </div>
+              <div class="detail-meta">
+                <span class="st-2">201 Created</span>
+                <span>186ms</span>
+                <span>iPhone 15 · 192.168.1.24</span>
+                <span>api.shop.example · HTTPS</span>
+                <span>16:42:14.208</span>
+              </div>
+            </div>
+            <div class="detail-split">
+              <div class="half">
+                <div class="pane-label">请求</div>
+                <div class="tabs">
+                  <button class="tab" type="button" data-tab-group="req" data-tab="headers">请求头</button>
+                  <button class="tab is-on" type="button" data-tab-group="req" data-tab="body">请求体</button>
+                </div>
+                <div data-panel-group="req" data-panel="headers" hidden>
+                  <div class="headers">
+                    <div class="hrow"><span class="k">Host</span><span class="v">api.shop.example</span></div>
+                    <div class="hrow"><span class="k">Content-Type</span><span class="v">application/json</span></div>
+                    <div class="hrow"><span class="k">Authorization</span><span class="v">Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…</span></div>
+                    <div class="hrow"><span class="k">X-Request-Id</span><span class="v">req_7c21a90e</span></div>
+                    <div class="hrow"><span class="k">User-Agent</span><span class="v">ShopApp/6.12.0 iOS/18.2</span></div>
+                  </div>
+                </div>
+                <div data-panel-group="req" data-panel="body">
+                  <div class="json-pane">
+                    <button class="btn btn-ghost json-copy" type="button" data-copy-json title="复制 JSON">
+                      <svg class="ico ico-14" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>
+                      <span data-copy-label>复制</span>
+                    </button>
+                    <pre class="json">{
+  <span class="jk">"skuId"</span>: <span class="js">"sku_8821"</span>,
+  <span class="jk">"qty"</span>: <span class="jn">1</span>,
+  <span class="jk">"addressId"</span>: <span class="js">"addr_19c2"</span>,
+  <span class="jk">"couponId"</span>: <span class="js">"cpn_newyear"</span>,
+  <span class="jk">"client"</span>: {
+    <span class="jk">"os"</span>: <span class="js">"iOS"</span>,
+    <span class="jk">"appVersion"</span>: <span class="js">"6.12.0"</span>
+  }
+}</pre>
+                  </div>
+                </div>
+              </div>
+              <div class="half">
+                <div class="pane-label">响应 <span class="st-2">201</span> <span style="font-weight:400;color:var(--text-3)">186ms · JSON</span>
+                  <select class="select" style="margin-left:auto;height:24px">
+                    <option>自动 (JSON)</option>
+                    <option>原文</option>
+                    <option>Hex</option>
+                  </select>
+                </div>
+                <div class="tabs">
+                  <button class="tab" type="button" data-tab-group="res" data-tab="rh">响应头</button>
+                  <button class="tab is-on" type="button" data-tab-group="res" data-tab="rb">响应体</button>
+                </div>
+                <div data-panel-group="res" data-panel="rh" hidden>
+                  <div class="headers">
+                    <div class="hrow"><span class="k">Content-Type</span><span class="v">application/json; charset=utf-8</span></div>
+                    <div class="hrow"><span class="k">X-Trace-Id</span><span class="v">trc_aa19c0e2</span></div>
+                  </div>
+                </div>
+                <div data-panel-group="res" data-panel="rb">
+                  <div class="json-pane">
+                    <button class="btn btn-ghost json-copy" type="button" data-copy-json title="复制 JSON">
+                      <svg class="ico ico-14" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>
+                      <span data-copy-label>复制</span>
+                    </button>
+                    <pre class="json">{
+  <span class="jk">"code"</span>: <span class="jn">0</span>,
+  <span class="jk">"data"</span>: {
+    <span class="jk">"orderId"</span>: <span class="js">"ord_9f2a"</span>,
+    <span class="jk">"status"</span>: <span class="js">"CREATED"</span>,
+    <span class="jk">"payable"</span>: <span class="jn">12800</span>,
+    <span class="jk">"currency"</span>: <span class="js">"CNY"</span>,
+    <span class="jk">"expireAt"</span>: <span class="js">"2026-12-29T16:57:14+08:00"</span>
+  }
+}</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="gutter-h"></div>
+        <div class="compare">
+          <div class="compare-head">
+            <span class="ttl">AI 对比结果</span>
+            <select class="select" style="height:24px">
+              <option>默认对比模板</option>
+              <option>下单链路回归</option>
+            </select>
+            <span class="badge">iPhone 15 vs Pixel 8</span>
+            <span class="badge">忽略 4 项</span>
+            <span class="diff-stat">请求头 <span class="add">+0</span> <span class="chg">~2</span> <span class="del">-0</span></span>
+            <span class="diff-stat">响应体 <span class="chg">~3</span></span>
+            <span class="spacer" style="flex:1"></span>
+            <button class="btn btn-ghost" type="button">导出</button>
+            <button class="btn btn-icon" type="button" title="最小化">
+              <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+            </button>
+          </div>
+          <div class="tabs">
+            <button class="tab is-on" type="button">AI 分析</button>
+            <button class="tab" type="button">结构化差异 · 5</button>
+          </div>
+          <div class="compare-body">
+            <div class="ai-sum">
+              <div class="lbl">结论</div>
+              <p>两次 POST /api/v1/order 均返回 201，订单号不同属正常。真正需要跟进的是响应体 <span class="mono">data.payable</span>：iPhone 为 12800，Pixel 为 11900。差额 900 分来自优惠券核销字段 <span class="mono">couponDiscount</span>，不是支付渠道差异。</p>
+              <p><strong>建议：</strong>在 Pixel 端复现下单，核对 <span class="mono">couponId=cpn_newyear</span> 是否带上；Header 中 <span class="mono">X-Request-Id</span> 与 <span class="mono">Date</span> 已忽略。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="font-caption">UI：-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif · Mono："SF Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace</p>
+  </div>
+  <script src="mockup.js"></script>
+</body>
+</html>

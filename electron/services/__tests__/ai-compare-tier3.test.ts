@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   executeCompare,
   clearCompareCache,
+  cacheKey,
 } from '../ai-service'
 import type { CaptureRequest, CompareRequest } from '../../../src/services/types'
 
@@ -238,6 +239,15 @@ describe('T3-6 clearCompareCache 导出可用', () => {
 })
 
 // ---------- T3-7 degraded 字段类型 ----------
+
+describe('缓存键使用全文哈希', () => {
+  it('响应体前 200 字符相同、后面不同时不命中同一缓存', () => {
+    const prefix = 'x'.repeat(200)
+    const left = makeCompareRequest({ responseBody: prefix + 'LEFT' })
+    const right = makeCompareRequest({ responseBody: prefix + 'RIGHT' })
+    expect(cacheKey(left)).not.toBe(cacheKey(right))
+  })
+})
 
 describe('T3-7 degraded 字段类型', () => {
   it('降级结果 degraded 为 boolean（来自 src/services/types.ts 约定）', async () => {

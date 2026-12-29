@@ -30,7 +30,44 @@ export interface JsonDelta {
   type: 'added' | 'removed' | 'modified'
   oldValue?: any
   newValue?: any
+  /** 类型不同但两边都像数字时的说明 */
+  note?: string
 }
+
+/** 差异分级：噪声不占 Prompt 预算，业务优先保留 */
+export type DeltaSeverity = 'noise' | 'suspect' | 'business'
+
+/** 分级所依据的对比维度 */
+export type DeltaDimension =
+  | 'status'
+  | 'query'
+  | 'request-header'
+  | 'response-header'
+  | 'request-body'
+  | 'response-body'
+
+/** 对象数组按此顺序尝试业务键；键值必须唯一才启用 */
+const ARRAY_ALIGN_KEYS = ['sku', 'lineId', 'lineItemId', 'variantId', 'productId', 'code', 'id'] as const
+
+const NOISE_HEADERS = new Set([
+  'date', 'expires', 'etag', 'last-modified', 'x-request-id', 'x-trace-id',
+  'x-b3-traceid', 'x-b3-spanid', 'traceparent', 'cf-ray', 'server-timing',
+])
+
+const NOISE_QUERY = new Set(['timestamp', 't', 'nonce', 'signature', 'sign', '_t'])
+
+const NOISE_BODY = new Set(['traceid', 'requestid', 'spanid', 'createdat', 'updatedat', 'timestamp'])
+
+const BUSINESS_LEAVES = new Set([
+  'code', 'msg', 'message', 'errorcode', 'status', 'financialstatus', 'fulfillmentstatus', 'paystatus',
+  'price', 'amount', 'payamount', 'refundamount', 'total', 'totaltax', 'totaldiscounts', 'finalprice',
+  'quantity', 'count', 'fulfillablequantity',
+])
+
+/** 只有这些金额字段才把 "14.03" 与 14.030 视为相等 */
+const MONEY_LEAVES = new Set([
+  'price', 'amount', 'payamount', 'refundamount', 'total', 'totaltax', 'totaldiscounts', 'finalprice',
+])
 
 /**
  * 对比两个 headers 对象
@@ -107,40 +144,144 @@ function tryParseJson(text: string): any | null {
   }
 }
 
+/** 只接受普通十进制，不把 "1e2"、"0x10" 当成数字 */
+function parsePlainDecimal(v: unknown): number | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return v
+  if (typeof v !== 'string') return null
+  const text = v.trim()
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return null
+  return Number(text)
+}
+
+function isMoneyPath(path: string): boolean {
+  return MONEY_LEAVES.has(leafNameOfPath(path).toLowerCase())
+}
+
+/** 金额字段数值相等时不产生差异。订单号等其它字段保持原样比较 */
+function moneyValuesEqual(path: string, a: unknown, b: unknown): boolean {
+  if (!isMoneyPath(path)) return false
+  const left = parsePlainDecimal(a)
+  const right = parsePlainDecimal(b)
+  if (left === null || right === null) return false
+  return left === right
+}
+
+/** 金额字段类型不同，且两边都是普通十进制、数值不相等 */
+function isMoneyTypeMismatch(path: string, a: unknown, b: unknown): boolean {
+  if (!isMoneyPath(path) || typeof a === typeof b) return false
+  const left = parsePlainDecimal(a)
+  const right = parsePlainDecimal(b)
+  return left !== null && right !== null && left !== right
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+}
+
+/** 数组内每个元素都有该键，且键值为字符串或数字、彼此不重复 */
+function canAlignByKey(arr: unknown[], key: string): boolean {
+  if (arr.length === 0) return false
+  const seen = new Set<string>()
+  for (const item of arr) {
+    if (!isPlainObject(item) || !Object.prototype.hasOwnProperty.call(item, key)) return false
+    const value = item[key]
+    if (typeof value !== 'string' && typeof value !== 'number') return false
+    const token = String(value)
+    if (seen.has(token)) return false
+    seen.add(token)
+  }
+  return true
+}
+
+function pickAlignKey(left: unknown[], right: unknown[]): string | null {
+  for (const key of ARRAY_ALIGN_KEYS) {
+    if (canAlignByKey(left, key) && canAlignByKey(right, key)) return key
+  }
+  return null
+}
+
+function keyToken(key: string, value: string | number): string {
+  return `${key}=${String(value).replace(/[\[\]]/g, '_')}`
+}
+
+function diffArraysByIndex(arr1: unknown[], arr2: unknown[], path: string): JsonDelta[] {
+  const deltas: JsonDelta[] = []
+  const maxLen = Math.max(arr1.length, arr2.length)
+  for (let i = 0; i < maxLen; i++) {
+    const itemPath = `${path}[${i}]`
+    if (i >= arr1.length) deltas.push({ path: itemPath, type: 'added', newValue: arr2[i] })
+    else if (i >= arr2.length) deltas.push({ path: itemPath, type: 'removed', oldValue: arr1[i] })
+    else deltas.push(...diffJsonRecursive(arr1[i], arr2[i], itemPath))
+  }
+  return deltas
+}
+
+function diffArrays(arr1: unknown[], arr2: unknown[], path: string): JsonDelta[] {
+  const alignKey = pickAlignKey(arr1, arr2)
+  if (!alignKey) return diffArraysByIndex(arr1, arr2, path)
+
+  const map1 = new Map<string, Record<string, unknown>>()
+  const map2 = new Map<string, Record<string, unknown>>()
+  for (const item of arr1) {
+    const obj = item as Record<string, unknown>
+    map1.set(String(obj[alignKey]), obj)
+  }
+  for (const item of arr2) {
+    const obj = item as Record<string, unknown>
+    map2.set(String(obj[alignKey]), obj)
+  }
+
+  const deltas: JsonDelta[] = []
+  for (const [token, item] of map1) {
+    const itemPath = `${path}[${keyToken(alignKey, item[alignKey] as string | number)}]`
+    const other = map2.get(token)
+    if (!other) deltas.push({ path: itemPath, type: 'removed', oldValue: item })
+    else deltas.push(...diffJsonRecursive(item, other, itemPath))
+  }
+  for (const [token, item] of map2) {
+    if (map1.has(token)) continue
+    const itemPath = `${path}[${keyToken(alignKey, item[alignKey] as string | number)}]`
+    deltas.push({ path: itemPath, type: 'added', newValue: item })
+  }
+  return deltas
+}
+
 /**
  * 递归对比两个 JSON 对象，输出 delta 列表
  */
 function diffJsonRecursive(obj1: any, obj2: any, path: string = ''): JsonDelta[] {
   const deltas: JsonDelta[] = []
 
-  // 类型不同
+  // 类型不同。金额字段上 "14.03" 与 14.030 视为无差异。
   if (typeof obj1 !== typeof obj2 || Array.isArray(obj1) !== Array.isArray(obj2)) {
-    deltas.push({ path: path || '(root)', type: 'modified', oldValue: obj1, newValue: obj2 })
+    if (moneyValuesEqual(path, obj1, obj2)) return deltas
+    deltas.push({
+      path: path || '(root)',
+      type: 'modified',
+      oldValue: obj1,
+      newValue: obj2,
+      note: isMoneyTypeMismatch(path, obj1, obj2) ? '精度或类型' : undefined,
+    })
     return deltas
   }
 
   // 基本类型
   if (obj1 === null || obj2 === null || typeof obj1 !== 'object') {
-    if (obj1 !== obj2) {
-      deltas.push({ path: path || '(root)', type: 'modified', oldValue: obj1, newValue: obj2 })
+    if (obj1 !== obj2 && !moneyValuesEqual(path, obj1, obj2)) {
+      deltas.push({
+        path: path || '(root)',
+        type: 'modified',
+        oldValue: obj1,
+        newValue: obj2,
+        note: isMoneyTypeMismatch(path, obj1, obj2) ? '精度或类型' : undefined,
+      })
     }
     return deltas
   }
 
-  // 数组
+  // 数组：有唯一业务键时按键配对，否则按下标
   if (Array.isArray(obj1) && Array.isArray(obj2)) {
-    const maxLen = Math.max(obj1.length, obj2.length)
-    for (let i = 0; i < maxLen; i++) {
-      const itemPath = `${path}[${i}]`
-      if (i >= obj1.length) {
-        deltas.push({ path: itemPath, type: 'added', newValue: obj2[i] })
-      } else if (i >= obj2.length) {
-        deltas.push({ path: itemPath, type: 'removed', oldValue: obj1[i] })
-      } else {
-        deltas.push(...diffJsonRecursive(obj1[i], obj2[i], itemPath))
-      }
-    }
-    return deltas
+    return diffArrays(obj1, obj2, path)
   }
 
   // 对象
@@ -374,23 +515,20 @@ export function computeDiff(req1: CaptureRequest, req2: CaptureRequest): DiffRes
   if (req1.statusCode === req2.statusCode) same.push('Status Code')
   else different.push('Status Code')
 
-  // 请求头
-  const reqHeaderChanges = Object.keys(reqHeaders.added).length + Object.keys(reqHeaders.removed).length + reqHeaders.modified.length
-  if (reqHeaderChanges === 0) same.push('Request Headers')
+  // 纯噪声（trace、request-id）不把该维度算成「不同」，原始 delta 仍保留供查看和忽略
+  const reqHeaderStats = meaningfulHeaderStats(reqHeaders, 'request-header')
+  if (reqHeaderStats.added + reqHeaderStats.removed + reqHeaderStats.modified === 0) same.push('Request Headers')
   else different.push('Request Headers')
 
-  // 请求体
-  const reqBodyChanges = reqBody.type === 'empty' ? 0 : (reqBody.delta?.length || reqBody.changes?.filter((c) => c.added || c.removed).length || 0)
+  const reqBodyChanges = meaningfulBodyChanges(reqBody, 'request-body')
   if (reqBodyChanges === 0) same.push('Request Body')
   else different.push('Request Body')
 
-  // 响应头
-  const resHeaderChanges = Object.keys(resHeaders.added).length + Object.keys(resHeaders.removed).length + resHeaders.modified.length
-  if (resHeaderChanges === 0) same.push('Response Headers')
+  const resHeaderStats = meaningfulHeaderStats(resHeaders, 'response-header')
+  if (resHeaderStats.added + resHeaderStats.removed + resHeaderStats.modified === 0) same.push('Response Headers')
   else different.push('Response Headers')
 
-  // 响应体
-  const resBodyChanges = resBody.type === 'empty' ? 0 : (resBody.delta?.length || resBody.changes?.filter((c) => c.added || c.removed).length || 0)
+  const resBodyChanges = meaningfulBodyChanges(resBody, 'response-body')
   if (resBodyChanges === 0) same.push('Response Body')
   else different.push('Response Body')
 
@@ -399,20 +537,13 @@ export function computeDiff(req1: CaptureRequest, req2: CaptureRequest): DiffRes
       same,
       different,
       stats: {
-        requestHeaders: {
-          added: Object.keys(reqHeaders.added).length,
-          removed: Object.keys(reqHeaders.removed).length,
-          modified: reqHeaders.modified.length,
-        },
+        requestHeaders: reqHeaderStats,
         requestBody: { changes: reqBodyChanges },
-        responseHeaders: {
-          added: Object.keys(resHeaders.added).length,
-          removed: Object.keys(resHeaders.removed).length,
-          modified: resHeaders.modified.length,
-        },
+        responseHeaders: resHeaderStats,
         responseBody: { changes: resBodyChanges },
       },
     },
+    statusCode: { left: req1.statusCode, right: req2.statusCode },
     requestHeaders: reqHeaders,
     requestBody: reqBody as DiffResult['requestBody'],
     responseHeaders: resHeaders,
@@ -420,94 +551,220 @@ export function computeDiff(req1: CaptureRequest, req2: CaptureRequest): DiffRes
   }
 }
 
+function meaningfulHeaderStats(
+  headers: HeaderDiffResult,
+  dimension: DeltaDimension,
+): { added: number; removed: number; modified: number } {
+  const keep = (key: string, type: 'added' | 'removed' | 'modified') =>
+    classifyDelta({ path: key, type, dimension }) !== 'noise'
+  return {
+    added: Object.keys(headers.added).filter((key) => keep(key, 'added')).length,
+    removed: Object.keys(headers.removed).filter((key) => keep(key, 'removed')).length,
+    modified: headers.modified.filter((item) => keep(item.key, 'modified')).length,
+  }
+}
+
+function meaningfulBodyChanges(body: DiffResult['requestBody'], dimension: DeltaDimension): number {
+  if (body.type === 'empty') return 0
+  if (body.type === 'binary') return 1
+  if (body.type === 'json' && body.delta) {
+    return (body.delta as JsonDelta[]).filter((delta) =>
+      classifyDelta({ path: delta.path, type: delta.type, dimension }) !== 'noise',
+    ).length
+  }
+  if (body.type === 'text' && body.changes) {
+    return body.changes.filter((change) => change.added || change.removed).length
+  }
+  return 0
+}
+
+/** 从路径取出叶子名。`items[sku=A].price` → `price`；`items[sku=A]` → `items` */
+export function leafNameOfPath(path: string): string {
+  const stripped = path.replace(/\[[^\]]*\]/g, '')
+  const parts = stripped.split('.').filter(Boolean)
+  return parts[parts.length - 1] || ''
+}
+
 /**
- * 将 DiffResult 序列化为紧凑文本，用于注入 AI Prompt
+ * 给一条差异分级。业务优先于噪声；数组整行新增/删除算业务。
+ */
+export function classifyDelta(input: {
+  path: string
+  type: 'added' | 'removed' | 'modified'
+  dimension: DeltaDimension
+}): DeltaSeverity {
+  if (input.dimension === 'status') return 'business'
+
+  const leaf = input.dimension === 'request-header' || input.dimension === 'response-header' || input.dimension === 'query'
+    ? input.path
+    : leafNameOfPath(input.path)
+  const leafLower = leaf.toLowerCase()
+
+  if (BUSINESS_LEAVES.has(leafLower)) return 'business'
+
+  const isBody = input.dimension === 'request-body' || input.dimension === 'response-body'
+  if (isBody && (input.type === 'added' || input.type === 'removed') && /\[[^\]]+\]$/.test(input.path)) {
+    return 'business'
+  }
+
+  if (input.dimension === 'request-header' || input.dimension === 'response-header') {
+    return NOISE_HEADERS.has(leafLower) ? 'noise' : 'suspect'
+  }
+  if (input.dimension === 'query') {
+    return NOISE_QUERY.has(leafLower) ? 'noise' : 'suspect'
+  }
+  if (NOISE_BODY.has(leafLower) || /At$/.test(leaf) || /Time$/.test(leaf) || /Url$/.test(leaf)) {
+    return 'noise'
+  }
+  return 'suspect'
+}
+
+interface PromptEntry {
+  severity: DeltaSeverity
+  line: string
+  sample: string
+}
+
+function truncValue(v: unknown): string {
+  const s = JSON.stringify(v)
+  return s.length > 500 ? s.slice(0, 500) + '…(已截断)' : s
+}
+
+function formatValueLine(label: string, d: JsonDelta): string {
+  const note = d.note ? `（${d.note}）` : ''
+  if (d.type === 'added') return `+ ${label} ${d.path}: ${truncValue(d.newValue)}${note}`
+  if (d.type === 'removed') return `- ${label} ${d.path}: ${truncValue(d.oldValue)}${note}`
+  return `~ ${label} ${d.path}: ${truncValue(d.oldValue)} → ${truncValue(d.newValue)}${note}`
+}
+
+function statusEntries(diff: DiffResult): PromptEntry[] {
+  const status = diff.statusCode
+  if (!status || status.left === status.right) return []
+  return [{
+    severity: 'business',
+    line: `~ 状态码: ${status.left ?? ''} → ${status.right ?? ''}`,
+    sample: 'statusCode',
+  }]
+}
+
+function headerEntries(label: string, dimension: DeltaDimension, h: HeaderDiffResult): PromptEntry[] {
+  const entries: PromptEntry[] = []
+  for (const [key, value] of Object.entries(h.added)) {
+    entries.push({
+      severity: classifyDelta({ path: key, type: 'added', dimension }),
+      line: `+ ${label} ${key}: ${JSON.stringify(value)}`,
+      sample: key,
+    })
+  }
+  for (const [key, value] of Object.entries(h.removed)) {
+    entries.push({
+      severity: classifyDelta({ path: key, type: 'removed', dimension }),
+      line: `- ${label} ${key}: ${JSON.stringify(value)}`,
+      sample: key,
+    })
+  }
+  for (const item of h.modified) {
+    entries.push({
+      severity: classifyDelta({ path: item.key, type: 'modified', dimension }),
+      line: `~ ${label} ${item.key}: ${JSON.stringify(item.old)} → ${JSON.stringify(item.new)}`,
+      sample: item.key,
+    })
+  }
+  return entries
+}
+
+function bodyEntries(label: string, dimension: DeltaDimension, b: DiffResult['requestBody']): PromptEntry[] {
+  if (b.type === 'empty') return []
+  if (b.type === 'binary') {
+    return [{ severity: 'suspect', line: `[${label}] 二进制内容，无法结构化对比`, sample: label }]
+  }
+  if (b.type === 'json' && b.delta) {
+    return (b.delta as JsonDelta[]).map((d) => ({
+      severity: classifyDelta({ path: d.path, type: d.type, dimension }),
+      line: formatValueLine(label, d),
+      sample: leafNameOfPath(d.path) || d.path,
+    }))
+  }
+  if (b.type === 'text' && b.changes) {
+    const relevant = b.changes.filter((c) => c.added || c.removed)
+    const entries: PromptEntry[] = []
+    for (let i = 0; i < relevant.length; i++) {
+      const current = relevant[i]
+      const next = relevant[i + 1]
+      if (current.removed && next?.added) {
+        entries.push({
+          severity: 'suspect',
+          line: `~ ${label} 文本: ${JSON.stringify(current.value)} → ${JSON.stringify(next.value)}`,
+          sample: label,
+        })
+        i++
+      } else if (current.removed) {
+        entries.push({ severity: 'suspect', line: `- ${label} 文本: ${JSON.stringify(current.value)}`, sample: label })
+      } else {
+        entries.push({ severity: 'suspect', line: `+ ${label} 文本: ${JSON.stringify(current.value)}`, sample: label })
+      }
+    }
+    return entries
+  }
+  return []
+}
+
+/**
+ * 将 DiffResult 序列化为紧凑文本，用于注入 AI Prompt。
+ * 业务差异全部优先保留，可疑差异填满剩余预算，噪声只报数量和最多 8 个字段名。
  * @param diff computeDiff() 的产出
- * @param maxDeltas 单维度最多保留的 delta 条数（超出截断，保证 token 预算）
- * @returns 紧凑文本
+ * @param maxDeltas 业务 + 可疑合计最多保留的条数
  */
 export function serializeDiffForPrompt(diff: DiffResult, maxDeltas = 200): string {
   const lines: string[] = []
-
-  // 1. 概览行
   const { overview } = diff
   lines.push(`[概览] 相同: ${overview.same.join(', ') || '无'} | 不同: ${overview.different.join(', ') || '无'}`)
   lines.push(`[统计] 请求头(+${overview.stats.requestHeaders.added}/-${overview.stats.requestHeaders.removed}/~${overview.stats.requestHeaders.modified}) ` +
              `响应头(+${overview.stats.responseHeaders.added}/-${overview.stats.responseHeaders.removed}/~${overview.stats.responseHeaders.modified}) ` +
              `请求体变更${overview.stats.requestBody.changes} 响应体变更${overview.stats.responseBody.changes}`)
 
-  // 2. 请求头差异
-  lines.push(...formatHeaderDiff('请求头', diff.requestHeaders))
-  // 3. 响应头差异
-  lines.push(...formatHeaderDiff('响应头', diff.responseHeaders))
+  const entries = [
+    ...statusEntries(diff),
+    ...headerEntries('请求头', 'request-header', diff.requestHeaders),
+    ...headerEntries('响应头', 'response-header', diff.responseHeaders),
+    ...bodyEntries('请求体', 'request-body', diff.requestBody),
+    ...bodyEntries('响应体', 'response-body', diff.responseBody),
+  ]
+  const business = entries.filter((e) => e.severity === 'business')
+  const suspect = entries.filter((e) => e.severity === 'suspect')
+  const noise = entries.filter((e) => e.severity === 'noise')
 
-  // 4. 请求体差异
-  lines.push(...formatBodyDiff('请求体', diff.requestBody, maxDeltas))
-  // 5. 响应体差异
-  lines.push(...formatBodyDiff('响应体', diff.responseBody, maxDeltas))
+  const kept: PromptEntry[] = []
+  for (const entry of [...business, ...suspect]) {
+    if (kept.length >= maxDeltas) break
+    kept.push(entry)
+  }
+  const omitted = business.length + suspect.length - kept.length
+  const verdict = business.length > 0 ? '有业务差异' : suspect.length > 0 ? '仅可疑差异' : noise.length > 0 ? '仅噪声' : '一致'
+  const noiseNote = noise.length > 0 ? '（已省略）' : ''
+  lines.push(`[结论草稿] ${verdict} | 业务 ${business.length} | 可疑 ${suspect.length} | 噪声 ${noise.length}${noiseNote}`)
+
+  const keptBusiness = kept.filter((e) => e.severity === 'business')
+  const keptSuspect = kept.filter((e) => e.severity === 'suspect')
+  if (keptBusiness.length > 0) {
+    lines.push('[业务差异]')
+    lines.push(...keptBusiness.map((e) => e.line))
+  }
+  if (keptSuspect.length > 0) {
+    lines.push('[可疑差异]')
+    lines.push(...keptSuspect.map((e) => e.line))
+  }
+  if (omitted > 0) lines.push(`... 其余 ${omitted} 处业务或可疑差异已省略`)
+  if (noise.length > 0) {
+    const samples: string[] = []
+    for (const entry of noise) {
+      if (!samples.includes(entry.sample)) samples.push(entry.sample)
+      if (samples.length >= 8) break
+    }
+    lines.push(`[噪声] ${noise.length} 处已省略（${samples.join('、')}）`)
+  }
 
   return lines.join('\n')
-}
-
-/**
- * 格式化 Header 差异为可读文本行
- */
-function formatHeaderDiff(label: string, h: HeaderDiffResult): string[] {
-  const out: string[] = []
-  const added = Object.entries(h.added).map(([k, v]) => `+ ${k}: ${v}`)
-  const removed = Object.entries(h.removed).map(([k, v]) => `- ${k}: ${v}`)
-  const modified = h.modified.map((m) => `~ ${m.key}: ${m.old} → ${m.new}`)
-  if (added.length || removed.length || modified.length) {
-    out.push(`[${label}差异]`)
-    out.push(...added, ...removed, ...modified)
-  }
-  return out
-}
-
-/**
- * 格式化 Body 差异为可读文本行（支持 json / text / binary / empty）
- */
-function formatBodyDiff(label: string, b: DiffResult['requestBody'], max: number): string[] {
-  const out: string[] = []
-  if (b.type === 'empty') return out
-  if (b.type === 'binary') { out.push(`[${label}] 二进制内容，无法结构化对比`); return out }
-  if (b.type === 'json' && b.delta) {
-    out.push(`[${label} JSON差异]`)
-    // 单值 JSON.stringify 可能极长，截断避免撑爆 prompt
-    const trunc = (v: any): string => {
-      const s = JSON.stringify(v)
-      return s.length > 500 ? s.slice(0, 500) + '…(已截断)' : s
-    }
-    ;(b.delta as JsonDelta[]).slice(0, max).forEach((d: JsonDelta) => {
-      if (d.type === 'added') out.push(`+ ${d.path}: ${trunc(d.newValue)}`)
-      else if (d.type === 'removed') out.push(`- ${d.path}: ${trunc(d.oldValue)}`)
-      else out.push(`~ ${d.path}: ${trunc(d.oldValue)} → ${trunc(d.newValue)}`)
-    })
-    if (b.delta.length > max) out.push(`... 其余 ${b.delta.length - max} 处差异已省略`)
-  }
-  if (b.type === 'text' && b.changes) {
-    out.push(`[${label} 文本差异]`)
-    // 以"变更块"为单位截断，保证 removed/added 替换对完整
-    const relevant = b.changes.filter((c) => c.added || c.removed)
-    const blocks: Array<{ removed?: string; added?: string }> = []
-    for (let i = 0; i < relevant.length; i++) {
-      const c = relevant[i]
-      if (c.removed && relevant[i + 1]?.added) {
-        blocks.push({ removed: c.value, added: relevant[i + 1].value })
-        i++ // 跳过紧随的 added，避免拆对
-      } else if (c.removed) {
-        blocks.push({ removed: c.value })
-      } else {
-        blocks.push({ added: c.value })
-      }
-    }
-    blocks.slice(0, max).forEach((blk) => {
-      if (blk.removed) out.push(`- ${blk.removed}`)
-      if (blk.added) out.push(`+ ${blk.added}`)
-    })
-    if (blocks.length > max) out.push(`... 其余 ${blocks.length - max} 处变更块已省略`)
-  }
-  return out
 }
 
 // ===== 对比忽略规则（Compare Ignore Rules）=====
@@ -609,7 +866,16 @@ export function buildIgnoreRuleFromDiffEntry(entry: {
   path?: string
 }): string {
   if (entry.category === 'body') {
-    return entry.path?.trim() ?? ''
+    const path = entry.path?.trim() ?? ''
+    if (!path) return ''
+    // 数组下标或业务键路径不稳定，忽略叶子名在任意父路径下的出现
+    if (path.includes('[')) {
+      // items[sku=A] 是整行，叶子名会变成数组名 items，不能写成 *.items
+      if (/\[[^\]]+\]$/.test(path)) return ''
+      const leaf = leafNameOfPath(path)
+      return leaf ? `*.${leaf}` : ''
+    }
+    return path
   }
   // header / query：名称原样返回（匹配大小写不敏感）
   return entry.name?.trim() ?? ''

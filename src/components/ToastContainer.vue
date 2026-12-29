@@ -4,11 +4,10 @@
       <div
         v-for="toast in toasts"
         :key="toast.id"
-        class="px-4 py-3 rounded-lg shadow-lg text-sm animate-slide-up flex items-start gap-2"
-        :class="toastClass(toast.type)"
+        class="toast-item"
+        :class="'toast-' + toast.type"
         @click="remove(toast.id)"
       >
-        <span class="flex-shrink-0 mt-0.5">{{ toastIcon(toast.type) }}</span>
         <span>{{ toast.message }}</span>
       </div>
     </TransitionGroup>
@@ -17,27 +16,24 @@
 
 <script setup lang="ts">
 import { useToast } from '../composables/useToast'
-import type { ToastType } from '../services/types'
 
 const { toasts, remove } = useToast()
-
-function toastClass(type: ToastType): string {
-  const classes: Record<ToastType, string> = {
-    success: 'bg-green-600 text-white',
-    error: 'bg-red-600 text-white',
-    warning: 'bg-yellow-500 text-white',
-    info: 'bg-blue-600 text-white',
-  }
-  return classes[type]
-}
-
-function toastIcon(type: ToastType): string {
-  const icons: Record<ToastType, string> = {
-    success: '✓',
-    error: '✕',
-    warning: '⚠',
-    info: 'ℹ',
-  }
-  return icons[type]
-}
 </script>
+
+<style scoped>
+.toast-item {
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  font-size: 13px;
+  line-height: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+}
+.toast-success { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
+.toast-error { border-color: var(--err); color: var(--err); background: var(--err-bg); }
+.toast-warning { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+.toast-info { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+</style>

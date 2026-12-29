@@ -1,7 +1,7 @@
 <template>
   <div class="diff-headers">
     <div v-if="!diff || (Object.keys(diff.added).length === 0 && Object.keys(diff.removed).length === 0 && diff.modified.length === 0)" class="no-diff">
-      ✅ Headers 完全相同
+      Headers 完全相同
     </div>
     <div v-else class="headers-table">
       <!-- 表头 -->
@@ -113,19 +113,19 @@ function highlightRow(key: string) {
 }
 
 .table-row:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--hover);
 }
 
 .table-row.added {
-  background: rgba(74, 222, 128, 0.08);
+  background: var(--diff-add-bg);
 }
 
 .table-row.removed {
-  background: rgba(248, 113, 113, 0.08);
+  background: var(--diff-del-bg);
 }
 
 .table-row.modified {
-  background: rgba(251, 191, 36, 0.08);
+  background: var(--diff-chg-bg);
 }
 
 .col-name {
@@ -137,18 +137,18 @@ function highlightRow(key: string) {
 }
 
 .col-value {
-  font-family: 'SF Mono', Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   word-break: break-all;
   color: var(--color-text-secondary);
 }
 
 .diff-added {
-  color: var(--color-success) !important;
+  color: var(--diff-add) !important;
 }
 
 .diff-removed {
-  color: var(--color-danger) !important;
+  color: var(--diff-del) !important;
   text-decoration: line-through;
 }
 </style>

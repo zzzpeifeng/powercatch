@@ -17,9 +17,8 @@
           @mouseenter="showSubmenu = true"
           @mouseleave="showSubmenu = false"
         >
-          <span class="menu-icon">🎯</span>
           <span class="menu-label">为此请求添加断点</span>
-          <span class="menu-arrow">▶</span>
+          <span class="menu-arrow">›</span>
 
           <!-- 子菜单 -->
           <div
@@ -43,7 +42,6 @@
 
         <!-- AI 代码分析 -->
         <div class="menu-item" @click="handleAiAnalysis">
-          <span class="menu-icon">🤖</span>
           <span class="menu-label">AI 代码分析</span>
         </div>
 
@@ -51,13 +49,11 @@
 
         <!-- 重发请求 -->
         <div class="menu-item" @click="handleReplay">
-          <span class="menu-icon">🔄</span>
           <span class="menu-label">重发请求</span>
         </div>
 
         <!-- 编辑后重发 -->
         <div class="menu-item" @click="handleEditAndReplay">
-          <span class="menu-icon">✏️</span>
           <span class="menu-label">编辑后重发</span>
         </div>
 
@@ -65,13 +61,11 @@
 
         <!-- 复制 URL -->
         <div class="menu-item" @click="handleCopyUrl">
-          <span class="menu-icon">📋</span>
           <span class="menu-label">复制 URL</span>
         </div>
 
         <!-- 复制为 cURL -->
         <div class="menu-item" @click="handleCopyCurl">
-          <span class="menu-icon">📋</span>
           <span class="menu-label">复制为 cURL</span>
         </div>
 
@@ -83,9 +77,8 @@
           @mouseenter="showExportSubmenu = true"
           @mouseleave="showExportSubmenu = false"
         >
-          <span class="menu-icon">📤</span>
           <span class="menu-label">导出为</span>
-          <span class="menu-arrow">▶</span>
+          <span class="menu-arrow">›</span>
 
           <!-- 导出子菜单 -->
           <div
@@ -115,7 +108,6 @@
 
         <!-- 删除此请求 -->
         <div class="menu-item danger" @click="handleDelete">
-          <span class="menu-icon">🗑️</span>
           <span class="menu-label">删除此请求</span>
         </div>
       </div>
@@ -377,42 +369,36 @@ watch(() => props.visible, (val) => {
 
 .context-menu {
   position: fixed;
-  background: var(--bg-primary, #1a1a1a);
-  border: 1px solid var(--border-color, #333);
-  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
   padding: 4px;
   min-width: 200px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-2);
 }
 
 .menu-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 4px;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
   cursor: pointer;
-  color: var(--text-primary, #fff);
+  color: var(--text);
   font-size: 13px;
   position: relative;
 }
 
 .menu-item:hover {
-  background: var(--bg-secondary, #222);
+  background: var(--hover);
 }
 
 .menu-item.danger {
-  color: var(--danger-color, #ff4444);
+  color: var(--err);
 }
 
 .menu-item.danger:hover {
-  background: var(--danger-bg, #3a1111);
-}
-
-.menu-icon {
-  font-size: 14px;
-  width: 20px;
-  text-align: center;
+  background: var(--err-bg);
 }
 
 .menu-label {
@@ -420,13 +406,13 @@ watch(() => props.visible, (val) => {
 }
 
 .menu-arrow {
-  font-size: 10px;
-  color: var(--text-secondary, #888);
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .menu-divider {
   height: 1px;
-  background: var(--border-color, #333);
+  background: var(--line);
   margin: 4px 8px;
 }
 
@@ -436,22 +422,11 @@ watch(() => props.visible, (val) => {
 
 .submenu {
   position: absolute;
-  background: var(--bg-primary, #1a1a1a);
-  border: 1px solid var(--border-color, #333);
-  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
   padding: 4px;
   min-width: 160px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-}
-
-/* 暗色主题变量 */
-:root {
-  --bg-primary: #1a1a1a;
-  --bg-secondary: #222;
-  --border-color: #333;
-  --text-primary: #fff;
-  --text-secondary: #888;
-  --danger-color: #ff4444;
-  --danger-bg: #3a1111;
+  box-shadow: var(--shadow-2);
 }
 </style>

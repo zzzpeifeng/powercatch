@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full overflow-y-auto bg-gray-50 dark:bg-gray-900">
+  <div class="page h-full overflow-y-auto">
     <!-- 内容区 -->
     <div class="max-w-5xl mx-auto px-4 py-4">
       <!-- M1: Git 不可用提示 -->
@@ -412,13 +412,13 @@
                   class="btn btn-secondary text-xs"
                   @click="copyAllScenarios"
                 >
-                  📋 复制全部用例
+                   复制全部用例
                 </button>
                 <button
                   class="btn btn-primary text-xs"
                   @click="handleReanalyze"
                 >
-                  🔄 重新分析
+                   重新分析
                 </button>
               </div>
             </div>

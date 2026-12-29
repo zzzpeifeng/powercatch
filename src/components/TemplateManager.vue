@@ -37,6 +37,7 @@ const canDelete = computed<boolean>(
 // 可用占位符速查
 const PLACEHOLDERS = [
   '{diff_result}',
+  '{classified_diff}',
   '{path}',
   '{device_a_name}',
   '{device_b_name}',

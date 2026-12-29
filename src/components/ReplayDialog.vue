@@ -5,7 +5,7 @@
         <!-- 头部 -->
         <div class="replay-header">
           <div class="header-info">
-            <span class="header-icon">🔄</span>
+            <span class="header-icon"></span>
             <span class="header-title">编辑后重发</span>
           </div>
           <button class="btn-close" @click="handleClose">&times;</button>
@@ -89,7 +89,6 @@
             </div>
 
             <div v-else-if="replayError" class="result-error">
-              <span class="error-icon">❌</span>
               <span class="error-message">{{ replayError }}</span>
             </div>
           </div>
@@ -388,7 +387,7 @@ function handleClose() {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 14px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .field-input:focus,
@@ -406,7 +405,7 @@ function handleClose() {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 13px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   resize: vertical;
   min-height: 100px;
 }
@@ -434,7 +433,7 @@ function handleClose() {
 .status-code {
   font-size: 32px;
   font-weight: 700;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .status-duration {
@@ -464,7 +463,7 @@ function handleClose() {
   border-radius: 6px;
   padding: 12px;
   font-size: 13px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--text-primary, #fff);
   overflow-x: auto;
   white-space: pre-wrap;

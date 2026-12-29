@@ -116,7 +116,7 @@ export const useSettingsStore = defineStore('settings', () => {
         localIp.value = settings.localIp
         caCertGenerated.value = settings.caCertGenerated
         // 加载主题设置，默认为 'system'
-        theme.value = settings.theme || 'system'
+        theme.value = (settings.theme as string) === 'auto' ? 'system' : (settings.theme || 'system')
         // 立即应用主题（无需刷新）
         applyTheme()
 
@@ -436,11 +436,13 @@ export const useSettingsStore = defineStore('settings', () => {
       // 跟随系统
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
       root.classList.toggle('dark', prefersDark)
+      root.dataset.theme = prefersDark ? 'dark' : 'light'
       
       // 监听系统主题变化
       const handleSystemThemeChange = (e: MediaQueryListEvent) => {
         if (theme.value === 'system') {
           root.classList.toggle('dark', e.matches)
+          root.dataset.theme = e.matches ? 'dark' : 'light'
         }
       }
       
@@ -451,6 +453,7 @@ export const useSettingsStore = defineStore('settings', () => {
     } else {
       // 手动设置
       root.classList.toggle('dark', theme.value === 'dark')
+      root.dataset.theme = theme.value
     }
   }
 

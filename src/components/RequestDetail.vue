@@ -1,50 +1,38 @@
 <template>
-  <div class="flex-1 flex flex-col overflow-hidden bg-white dark:bg-gray-800 min-w-[360px]">
-    <!-- 无选中状态 -->
-    <div v-if="!request" class="flex items-center justify-center h-full text-gray-400 dark:text-gray-500 text-sm">
-      <div class="text-center">
-        <div class="text-3xl mb-2">📋</div>
-        <div>点击左侧请求查看详情</div>
-      </div>
+  <div class="pane-detail min-w-[280px]">
+    <div v-if="!request" class="flex items-center justify-center h-full" style="color:var(--text-3);font-size:13px">
+      <div class="text-center">点击左侧请求查看详情</div>
     </div>
 
-    <!-- WebSocket 请求详情 -->
     <template v-else-if="request.isWebSocket">
       <WebSocketMessages :request-id="request.id" />
     </template>
 
-    <!-- HTTP 请求详情 -->
     <template v-else>
-      <!-- 顶部信息栏 -->
-      <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="text-xs font-medium" :class="methodClass">{{ request.method }}</span>
-          <span class="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">{{ request.url }}</span>
+      <div class="detail-head shrink-0">
+        <div class="detail-url">
+          <span :class="methodClass">{{ request.method }}</span>
+          <span class="url">{{ request.url }}</span>
         </div>
-        <div class="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
+        <div class="detail-meta">
           <span v-if="request.statusCode" :class="statusClass">{{ request.statusCode }}</span>
           <span v-if="request.duration !== null">{{ request.duration }}ms</span>
           <span>{{ request.deviceName || request.clientIp }}</span>
           <span>{{ formatHostWithProtocol(request.host, request.url) }}</span>
-          <span class="text-gray-400">{{ formatTime(request.capturedAt) }}</span>
+          <span>{{ formatTime(request.capturedAt) }}</span>
         </div>
       </div>
 
-      <!-- 上下分栏（可拖拽分割线） -->
-      <div ref="containerRef" class="flex-1 flex flex-col overflow-hidden">
-
-        <!-- 上半区：请求（独立滚动） -->
+      <div ref="containerRef" class="flex-1 flex flex-col overflow-hidden min-h-0">
         <div :style="{ height: `calc(${splitPct}% - 2px)` }" class="overflow-auto shrink-0">
-          <!-- 请求区标题栏 + Tab -->
-          <div class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
-            <div class="flex items-center gap-2 px-4 py-2">
-              <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide">请求</span>
-              <span v-if="request.method" class="text-xs font-medium" :class="methodClass">{{ request.method }}</span>
-              <!-- 请求体预览模式切换器 -->
+          <div class="sticky top-0 z-10" style="background:var(--surface-2);border-bottom:1px solid var(--line)">
+            <div class="flex items-center gap-2 px-3 py-1.5">
+              <span style="font-size:12px;font-weight:600;color:var(--text-2)">请求</span>
+              <span v-if="request.method" :class="methodClass">{{ request.method }}</span>
               <div class="ml-auto flex items-center gap-1">
                 <select
                   :value="forcedRequestMode || ''"
-                  class="text-[11px] px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 focus:outline-none focus:border-blue-400 cursor-pointer"
+                  class="select"
                   @change="onRequestModeChange"
                 >
                   <option value="">自动 ({{ autoRequestMode.toUpperCase() }})</option>
@@ -52,8 +40,7 @@
                 </select>
               </div>
             </div>
-            <!-- 请求区 Tab 栏 -->
-            <div class="tab-bar px-4">
+            <div class="tab-bar">
               <div
                 v-for="tab in requestTabs"
                 :key="tab.key"
@@ -66,51 +53,42 @@
             </div>
           </div>
 
-          <!-- 请求头 -->
-          <div v-if="requestTab === 'requestHeaders'" class="px-4 py-2">
-            <div v-if="!isEmpty(request.requestHeaders)" class="rounded-md bg-gray-50 dark:bg-gray-900 overflow-hidden">
-              <div v-for="(value, key) in request.requestHeaders" :key="key" class="flex py-1.5 px-3 border-b border-gray-100 dark:border-gray-800 last:border-b-0">
-                <span class="text-xs font-medium text-blue-600 dark:text-blue-400 w-48 flex-shrink-0 truncate">{{ key }}</span>
-                <span class="text-xs text-gray-700 dark:text-gray-300 break-all">{{ formatHeaderValue(value) }}</span>
+          <div v-if="requestTab === 'requestHeaders'" class="px-3 py-2">
+            <div v-if="!isEmpty(request.requestHeaders)">
+              <div v-for="(value, key) in request.requestHeaders" :key="key" class="hrow">
+                <span class="k truncate">{{ key }}</span>
+                <span class="v">{{ formatHeaderValue(value) }}</span>
               </div>
             </div>
-            <div v-else class="text-xs text-gray-400 dark:text-gray-500 py-2">无请求头数据</div>
+            <div v-else class="py-2" style="font-size:12px;color:var(--text-3)">无请求头数据</div>
           </div>
 
-          <!-- 请求体 -->
-          <div v-if="requestTab === 'requestBody'" class="px-4 py-2">
-            <div class="rounded-md bg-gray-50 dark:bg-gray-900 p-3 overflow-auto" style="max-height: 50vh">
-              <BodyPreviewRouter
-                :body="request.requestBody || ''"
-                :content-type="getRequestContentType()"
-                direction="request"
-                :forced-mode="forcedRequestMode || undefined"
-              />
-            </div>
+          <div v-if="requestTab === 'requestBody'" class="px-3 py-2">
+            <BodyPreviewRouter
+              :body="request.requestBody || ''"
+              :content-type="getRequestContentType()"
+              direction="request"
+              :forced-mode="forcedRequestMode || undefined"
+            />
           </div>
         </div>
 
-        <!-- 可拖拽分割线 -->
         <div
-          class="h-1 cursor-row-resize bg-gray-100 dark:bg-gray-800 hover:bg-blue-400 dark:hover:bg-blue-500 transition-colors flex items-center justify-center shrink-0 group"
+          class="h-1 cursor-row-resize shrink-0"
+          style="background:var(--surface-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)"
           @mousedown="onDividerMouseDown"
-        >
-          <div class="w-8 h-0.5 bg-gray-300 dark:bg-gray-600 rounded-full group-hover:bg-white transition-colors"></div>
-        </div>
+        ></div>
 
-        <!-- 下半区：响应（独立滚动） -->
         <div :style="{ height: `calc(${100 - splitPct}% - 2px)` }" class="overflow-auto shrink-0">
-          <!-- 响应区标题栏 + Tab -->
-          <div class="sticky top-0 z-10 bg-gray-50 dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
-            <div class="flex items-center gap-2 px-4 py-2">
-              <span class="text-xs font-semibold text-green-600 dark:text-green-400 uppercase tracking-wide">响应</span>
-              <span v-if="request.statusCode" :class="statusClass" class="text-xs font-medium">{{ request.statusCode }}</span>
-              <span v-if="request.duration !== null" class="text-xs text-gray-500">{{ request.duration }}ms</span>
-              <!-- 预览模式切换器 -->
+          <div class="sticky top-0 z-10" style="background:var(--surface-2);border-bottom:1px solid var(--line)">
+            <div class="flex items-center gap-2 px-3 py-1.5">
+              <span style="font-size:12px;font-weight:600;color:var(--text-2)">响应</span>
+              <span v-if="request.statusCode" :class="statusClass">{{ request.statusCode }}</span>
+              <span v-if="request.duration !== null" style="font-size:12px;color:var(--text-2)">{{ request.duration }}ms</span>
               <div class="ml-auto flex items-center gap-1">
                 <select
                   :value="forcedResponseMode || ''"
-                  class="text-[11px] px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 focus:outline-none focus:border-blue-400 cursor-pointer"
+                  class="select"
                   @change="onResponseModeChange"
                 >
                   <option value="">自动 ({{ autoResponseMode.toUpperCase() }})</option>
@@ -118,8 +96,7 @@
                 </select>
               </div>
             </div>
-            <!-- 响应区 Tab 栏 -->
-            <div class="tab-bar px-4">
+            <div class="tab-bar">
               <div
                 v-for="tab in responseTabs"
                 :key="tab.key"
@@ -132,27 +109,23 @@
             </div>
           </div>
 
-          <!-- 响应头 -->
-          <div v-if="responseTab === 'responseHeaders'" class="px-4 py-2">
-            <div v-if="!isEmpty(request.responseHeaders)" class="rounded-md bg-gray-50 dark:bg-gray-900 overflow-hidden">
-              <div v-for="(value, key) in request.responseHeaders" :key="key" class="flex py-1.5 px-3 border-b border-gray-100 dark:border-gray-800 last:border-b-0">
-                <span class="text-xs font-medium text-green-600 dark:text-green-400 w-48 flex-shrink-0 truncate">{{ key }}</span>
-                <span class="text-xs text-gray-700 dark:text-gray-300 break-all">{{ formatHeaderValue(value) }}</span>
+          <div v-if="responseTab === 'responseHeaders'" class="px-3 py-2">
+            <div v-if="!isEmpty(request.responseHeaders)">
+              <div v-for="(value, key) in request.responseHeaders" :key="key" class="hrow">
+                <span class="k truncate">{{ key }}</span>
+                <span class="v">{{ formatHeaderValue(value) }}</span>
               </div>
             </div>
-            <div v-else class="text-xs text-gray-400 dark:text-gray-500 py-2">无响应头数据</div>
+            <div v-else class="py-2" style="font-size:12px;color:var(--text-3)">无响应头数据</div>
           </div>
 
-          <!-- 响应体 -->
-          <div v-if="responseTab === 'responseBody'" class="px-4 py-2">
-            <div class="rounded-md bg-gray-50 dark:bg-gray-900 p-3 overflow-auto" style="max-height: 50vh">
-              <BodyPreviewRouter
-                :body="request.responseBody || ''"
-                :content-type="getResponseContentType()"
-                direction="response"
-                :forced-mode="forcedResponseMode || undefined"
-              />
-            </div>
+          <div v-if="responseTab === 'responseBody'" class="px-3 py-2">
+            <BodyPreviewRouter
+              :body="request.responseBody || ''"
+              :content-type="getResponseContentType()"
+              direction="response"
+              :forced-mode="forcedResponseMode || undefined"
+            />
           </div>
         </div>
       </div>
@@ -232,16 +205,17 @@ const methodClass = computed(() => {
     DELETE: 'method-delete',
     PATCH: 'method-patch',
   }
-  return classes[props.request?.method || ''] || 'badge bg-gray-100 text-gray-700'
+  return classes[props.request?.method || ''] || 'badge'
 })
 
 const statusClass = computed(() => {
   const code = props.request?.statusCode
-  if (!code) return 'text-gray-400'
-  if (code >= 200 && code < 300) return 'text-green-600'
-  if (code >= 300 && code < 400) return 'text-yellow-600'
-  if (code >= 400) return 'text-red-600'
-  return 'text-gray-600'
+  if (!code) return ''
+  if (code >= 200 && code < 300) return 'st-2'
+  if (code >= 300 && code < 400) return 'st-3'
+  if (code >= 400 && code < 500) return 'st-4'
+  if (code >= 500) return 'st-5'
+  return ''
 })
 
 // 时间格式化
@@ -310,60 +284,7 @@ function onRequestModeChange(e: Event) {
 </script>
 
 <style scoped>
-.method-get { color: #0ea5e9; font-weight: 600; }
-.method-post { color: #f59e0b; font-weight: 600; }
-.method-put { color: #8b5cf6; font-weight: 600; }
-.method-delete { color: #ef4444; font-weight: 600; }
-.method-patch { color: #ec4899; font-weight: 600; }
-
-/* Tab 栏样式（复用全局 .tab-bar / .tab-item） */
-:deep(.tab-bar) {
-  display: flex;
-  gap: 0;
-  border-bottom: none;
-  padding-bottom: 0;
-}
-:deep(.tab-item) {
-  padding: 4px 12px;
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  color: var(--color-text-secondary);
-  transition: all 0.15s;
-}
-:deep(.tab-item:hover) {
-  color: var(--color-text);
-}
-:deep(.tab-item.active) {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-}
-
-/* vue-json-pretty 样式覆盖 */
-:deep(.vjs-tree) {
-  font-size: 12px;
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
-}
-
-:deep(.vjs-key) {
-  color: #881391;
-  font-weight: 500;
-}
-
-:deep(.vjs-value-string) {
-  color: #c41a16;
-}
-
-:deep(.vjs-value-number) {
-  color: #1c00cf;
-}
-
-:deep(.vjs-value-boolean) {
-  color: #1c00cf;
-}
-
-:deep(.vjs-value-null) {
-  color: #808080;
+.pane-detail {
+  background: var(--surface);
 }
 </style>

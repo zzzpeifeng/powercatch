@@ -540,7 +540,7 @@ function handleClose() {
 }
 
 .domain-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   background: var(--color-bg);
   padding: 1px 6px;
@@ -620,11 +620,11 @@ function handleClose() {
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text);
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .cookie-domain-tag {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   background: var(--color-surface);
   padding: 2px 8px;
@@ -660,7 +660,7 @@ function handleClose() {
 }
 
 .detail-value {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--color-primary);
   word-break: break-all;
   max-width: 400px;
@@ -676,7 +676,7 @@ function handleClose() {
 }
 
 .flag {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 8px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--color-warning) 10%, transparent);

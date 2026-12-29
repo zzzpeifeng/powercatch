@@ -2,31 +2,23 @@
   <div class="diff-view">
     <!-- 头部 -->
     <div class="diff-header">
-      <button class="btn-back" @click="goBack">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M19 12H5M12 19l-7-7 7-7" />
-        </svg>
+      <button class="btn btn-secondary" @click="goBack">
+        <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         返回
       </button>
       <h2 class="diff-title">Diff 视图</h2>
       <div class="header-actions">
-        <button class="btn-action" @click="swapRequests" :disabled="!hasDiff">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-          </svg>
+        <button class="btn btn-secondary" @click="swapRequests" :disabled="!hasDiff">
+          <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
           交换
         </button>
-        <button class="btn-action btn-danger" @click="clearDiff">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
+        <button class="btn btn-danger" @click="clearDiff">
+          <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
           清空
         </button>
         <div class="export-dropdown">
-          <button class="btn-action" :disabled="!hasDiff">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
-            </svg>
+          <button class="btn btn-secondary" :disabled="!hasDiff">
+            <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 19h14"/></svg>
             导出
           </button>
           <div class="export-menu">
@@ -381,7 +373,7 @@ onBeforeUnmount(() => {
 }
 
 .card-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   margin-bottom: 4px;
 }
@@ -395,35 +387,35 @@ onBeforeUnmount(() => {
 }
 
 .method-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 3px;
 }
 
 .method-get {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
+  background: var(--method-get-bg);
+  color: var(--method-get);
 }
 
 .method-post {
-  background: rgba(34, 197, 94, 0.2);
-  color: #4ade80;
+  background: var(--method-post-bg);
+  color: var(--method-post);
 }
 
 .method-put {
-  background: rgba(251, 191, 36, 0.2);
-  color: #fbbf24;
+  background: var(--method-put-bg);
+  color: var(--method-put);
 }
 
 .method-delete {
-  background: rgba(239, 68, 68, 0.2);
-  color: #f87171;
+  background: var(--method-delete-bg);
+  color: var(--method-delete);
 }
 
 .method-patch {
-  background: rgba(168, 85, 247, 0.2);
-  color: #a855f7;
+  background: var(--method-patch-bg);
+  color: var(--method-patch);
 }
 
 .url-text {
@@ -486,7 +478,7 @@ onBeforeUnmount(() => {
 }
 
 .tab-badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   padding: 1px 5px;
   border-radius: 10px;

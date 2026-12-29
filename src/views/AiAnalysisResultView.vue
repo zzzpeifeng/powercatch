@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full overflow-y-auto bg-gray-50 dark:bg-gray-900">
+  <div class="page h-full overflow-y-auto">
     <!-- 顶部导航栏 -->
     <div class="sticky top-0 z-10 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -38,7 +38,7 @@
           class="btn btn-primary text-xs"
           @click="handleReanalyze"
         >
-          🔄 重新分析
+           重新分析
         </button>
       </div>
 
@@ -92,7 +92,7 @@
               class="btn btn-primary text-xs"
               @click="handleReanalyze"
             >
-              🔄 重新分析
+               重新分析
             </button>
           </div>
         </div>

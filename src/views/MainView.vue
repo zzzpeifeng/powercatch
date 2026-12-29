@@ -1,32 +1,9 @@
 <template>
-  <div class="flex-1 flex flex-col overflow-hidden">
-    <!-- 本机代理提示条（仅在系统代理开启时显示） -->
-    <SystemProxyBanner
-      v-if="systemProxyStore.isActive"
-      :active-services="systemProxyStore.activeServices"
-      :port="systemProxyStore.port"
-      :hidden="bannerHidden"
-      @hide="bannerHidden = true"
-      @disable="handleDisableProxy"
-    />
-
-    <!-- 域名过滤 -->
-    <DomainFilter
-      ref="domainFilterRef"
-      v-model="requestStore.domainFilters"
-      @update:model-value="handleDomainFilterChange"
-    />
-
-    <!-- 录制控制栏 -->
-    <RecordControl
-      :is-recording="requestStore.isRecording"
-      :total-count="requestStore.totalCount"
-      :filtered-count="requestStore.filteredCount"
+  <div class="app-b flex-1 overflow-hidden">
+    <ToolRail
       :checked-count="requestStore.checkedCount"
+      :total-count="requestStore.totalCount"
       :can-compare="requestStore.canCompare"
-      :compare-result="requestStore.compareResult"
-      :loading-states="requestStore.loadingStates"
-      :domain-filters="requestStore.domainFilters"
       :breakpoint-count="breakpointStore.rules.length"
       :show-breakpoint-rules="showBreakpointRules"
       :map-local-count="mapLocalStore.rules.length"
@@ -40,10 +17,8 @@
       :dns-override-count="dnsOverrideStore.rules.length"
       :show-dns-override-rules="showDnsOverrideRules"
       :cookie-count="cookieStore.cookieCount"
-      @toggle-record="handleToggleRecord"
-      @compare="handleCompare"
-      @export-result="showExportMenu = true"
-      @clear="handleClear"
+      :filter-panel-open="requestStore.isFilterPanelOpen"
+      @focus-filter="handleFocusFilter"
       @toggle-breakpoint="showBreakpointRules = !showBreakpointRules"
       @toggle-map-local="showMapLocalRules = !showMapLocalRules"
       @toggle-map-remote="showMapRemoteRules = !showMapRemoteRules"
@@ -55,99 +30,115 @@
       @toggle-session-manager="showSessionManager = !showSessionManager"
       @import-har="handleImportHar"
       @export-har="handleExportHar"
+      @compare="handleCompare"
       @open-template-manager="showTemplateManager = true"
+      @toggle-compare-workspace="toggleCompareWorkspace"
     />
 
-    <!-- 断点规则面板 -->
-    <BreakpointRules v-if="showBreakpointRules" @close="showBreakpointRules = false" />
+    <div class="b-main">
+      <SystemProxyBanner
+        v-if="systemProxyStore.isActive"
+        :active-services="systemProxyStore.activeServices"
+        :port="systemProxyStore.port"
+        :hidden="bannerHidden"
+        @hide="bannerHidden = true"
+        @disable="handleDisableProxy"
+      />
 
-    <!-- Map Local 规则面板 -->
-    <MapLocalRules v-if="showMapLocalRules" @close="showMapLocalRules = false" />
+      <DomainFilter
+        ref="domainFilterRef"
+        v-model="requestStore.domainFilters"
+        @update:model-value="handleDomainFilterChange"
+      />
 
-    <!-- Map Remote 规则面板 -->
-    <MapRemoteRules v-if="showMapRemoteRules" @close="showMapRemoteRules = false" />
+      <RecordControl
+        :is-recording="requestStore.isRecording"
+        :total-count="requestStore.totalCount"
+        :filtered-count="requestStore.filteredCount"
+        :checked-count="requestStore.checkedCount"
+        :can-compare="requestStore.canCompare"
+        :compare-result="requestStore.compareResult"
+        :loading-states="requestStore.loadingStates"
+        :domain-filters="requestStore.domainFilters"
+        :throttle-enabled="settingsStore.throttleEnabled"
+        @toggle-record="handleToggleRecord"
+        @compare="handleCompare"
+        @export-result="showExportMenu = true"
+        @clear="handleClear"
+        @open-throttle="router.push('/settings')"
+      />
 
-    <!-- Auto Responder 规则面板 -->
-    <AutoResponderRules v-if="showAutoResponderRules" @close="showAutoResponderRules = false" />
+      <BreakpointRules v-if="showBreakpointRules" @close="showBreakpointRules = false" />
+      <MapLocalRules v-if="showMapLocalRules" @close="showMapLocalRules = false" />
+      <MapRemoteRules v-if="showMapRemoteRules" @close="showMapRemoteRules = false" />
+      <AutoResponderRules v-if="showAutoResponderRules" @close="showAutoResponderRules = false" />
+      <RewriteRules v-if="showRewriteRules" @close="showRewriteRules = false" />
+      <DnsOverrideRules v-if="showDnsOverrideRules" @close="showDnsOverrideRules = false" />
+      <CookieManager v-if="showCookieManager" @close="showCookieManager = false" />
+      <SessionManager v-if="showSessionManager" @close="showSessionManager = false" />
+      <TemplateManager v-if="showTemplateManager" :visible="true" @close="showTemplateManager = false" />
 
-    <!-- Rewrite Rules 规则面板 -->
-    <RewriteRules v-if="showRewriteRules" @close="showRewriteRules = false" />
-
-    <!-- DNS 覆盖规则面板 -->
-    <DnsOverrideRules v-if="showDnsOverrideRules" @close="showDnsOverrideRules = false" />
-
-    <!-- Cookie 管理器面板 -->
-    <CookieManager v-if="showCookieManager" @close="showCookieManager = false" />
-
-    <!-- 会话管理面板 -->
-    <SessionManager v-if="showSessionManager" @close="showSessionManager = false" />
-
-    <!-- AI 对比模板管理弹窗 -->
-    <TemplateManager v-if="showTemplateManager" :visible="true" @close="showTemplateManager = false" />
-
-    <!-- 主内容区：可拖拽上下分割 -->
-    <div ref="containerRef" class="flex-1 flex flex-col overflow-hidden">
-      <!-- 上半区：请求列表 + 请求详情（最小化对比面板时改为 flex-1 吃掉全部空间） -->
-      <div
-        ref="topAreaRef"
-        :class="compareMinimized ? 'flex-1' : 'shrink-0'"
-        class="flex overflow-hidden"
-        :style="compareMinimized ? {} : { height: `calc(${splitPct}% - 3px)` }"
-      >
-        <!-- 请求列表 -->
-        <RequestList
-          :selected-request="requestStore.selectedRequest"
-          :is-recording="requestStore.isRecording"
-          :style="{ width: `calc(${listWidthPct}% - 2.5px)`, flex: '0 0 auto', minWidth: '300px' }"
-          @select="handleSelectRequest"
-          @toggle-check="requestStore.toggleCheck"
-        />
-
-        <!-- 拖拽分隔条：左右调节 请求列表/请求详情 宽度 -->
+      <div ref="containerRef" class="workspace">
         <div
-          class="w-[5px] shrink-0 bg-gray-100 dark:bg-gray-700 hover:bg-[var(--color-primary)] cursor-col-resize transition-colors"
-          @mousedown="onListSplitterMouseDown"
-          @dblclick="resetListSplit"
-        ></div>
+          ref="topAreaRef"
+          class="flex overflow-hidden min-w-0"
+          :style="{ flex: '1 1 auto' }"
+        >
+          <RequestList
+            class="pane-list pane-list-compact"
+            :selected-request="requestStore.selectedRequest"
+            :is-recording="requestStore.isRecording"
+            :style="{ width: `${listWidthPx}px`, flex: '0 0 auto', minWidth: '300px' }"
+            @select="handleSelectRequest"
+            @toggle-check="requestStore.toggleCheck"
+          />
 
-        <!-- 请求详情 -->
-        <RequestDetail :request="requestStore.selectedRequest" />
+          <div
+            class="gutter-v"
+            title="拖动调整列表宽度，双击恢复默认"
+            @mousedown="onListSplitterMouseDown"
+            @dblclick="resetListSplit"
+          ></div>
+
+          <RequestDetail :request="requestStore.selectedRequest" />
+        </div>
+
+        <template v-if="compareWorkspaceOpen">
+          <div
+            class="gutter-v"
+            title="拖动调整对比工作区宽度，双击恢复默认"
+            @mousedown="onCompareSplitterMouseDown"
+            @dblclick="resetCompareSplit"
+          ></div>
+          <div
+            class="compare-col"
+            :style="{ width: `${compareWidthPx}px`, flex: '0 0 auto' }"
+          >
+            <CompareResult
+              ref="compareResultRef"
+              :compare-result="requestStore.compareResult"
+              :streaming-text="requestStore.streamingText"
+              :loading-states="requestStore.loadingStates"
+              :request-a="requestStore.checkedRequests[0] ?? null"
+              :request-b="requestStore.checkedRequests[1] ?? null"
+              :diff-result="requestStore.diffResult"
+              :default-minimized="false"
+              @export-result="showExportMenu = true"
+              @close="handleCloseCompare"
+              @recompare="handleCompare"
+              @minimize-change="onCompareMinimizeChange"
+            />
+          </div>
+        </template>
       </div>
 
-      <!-- 拖拽分割线 -->
-      <div
-        class="h-[3px] bg-gray-100 dark:bg-gray-700 hover:bg-[var(--color-primary)] cursor-row-resize transition-colors shrink-0"
-        @mousedown="onDividerMouseDown"
-      ></div>
-
-      <!-- 下半区：AI 对比结果（始终渲染，无结果时显示占位） -->
-      <div
-        :class="compareMinimized ? 'shrink-0' : 'flex-1'"
-        class="overflow-hidden min-h-0"
-        :style="compareMinimized ? { height: 'auto' } : { height: `calc(${100 - splitPct}% - 3px)` }"
-      >
-        <CompareResult
-          :compare-result="requestStore.compareResult"
-          :streaming-text="requestStore.streamingText"
-          :loading-states="requestStore.loadingStates"
-          :request-a="requestStore.checkedRequests[0] ?? null"
-          :request-b="requestStore.checkedRequests[1] ?? null"
-          :diff-result="requestStore.diffResult"
-          @export-result="showExportMenu = true"
-          @close="requestStore.compareResult = null"
-          @recompare="handleCompare"
-          @minimize-change="(v: boolean) => (compareMinimized = v)"
-        />
-      </div>
+      <ExportButton
+        v-if="showExportMenu"
+        :disabled="!requestStore.compareResult"
+        @export="handleExport"
+        class="fixed bottom-20 right-8 z-50"
+      />
     </div>
-
-    <!-- 导出弹窗 -->
-    <ExportButton
-      v-if="showExportMenu"
-      :disabled="!requestStore.compareResult"
-      @export="handleExport"
-      class="fixed bottom-20 right-8 z-50"
-    />
   </div>
 </template>
 
@@ -189,6 +180,7 @@ import RewriteRules from '../components/RewriteRules.vue'
 import DnsOverrideRules from '../components/DnsOverrideRules.vue'
 import SessionManager from '../components/SessionManager.vue'
 import TemplateManager from '../components/TemplateManager.vue'
+import ToolRail from '../components/ToolRail.vue'
 
 const router = useRouter()
 const requestStore = useRequestStore()
@@ -226,31 +218,30 @@ watch(() => requestStore.viewMode, () => {
   navigationIndex.value = -1
 })
 
-// 拖拽分割线：上下比例（上半区百分比），默认 60/40
-const splitPct = ref<number>(60)
-/** 下半区 AI 对比结果是否最小化（默认最小化，收起只留标题栏，把空间还给列表） */
-const compareMinimized = ref<boolean>(true)
+const compareResultRef = ref<{ expand: () => void } | null>(null)
+const compareWorkspaceOpen = ref<boolean>(true)
 
-// 请求列表 / 请求详情 的水平宽度比例（列表占左侧百分比），默认 38
-const listWidthPct = ref<number>(38)
+/** 布局 B：列表默认约 440px，对比工作区约 360px */
+const listWidthPx = ref<number>(440)
+const compareWidthPx = ref<number>(360)
 const topAreaRef = ref<HTMLElement | null>(null)
 
 // 从 localStorage 恢复上次的比例
 onMounted(() => {
-  const saved = localStorage.getItem('main-view-split-pct')
-  if (saved) {
-    const val = Number(saved)
-    if (!isNaN(val) && val >= 20 && val <= 80) {
-      splitPct.value = val
-    }
-  }
-
-  // 恢复 请求列表/请求详情 的左右比例（列表占左侧百分比）
-  const savedList = localStorage.getItem('main-view-list-width-pct')
+  const savedList = localStorage.getItem('main-view-list-width-px')
   if (savedList) {
     const v = Number(savedList)
-    if (!isNaN(v) && v >= 20 && v <= 70) listWidthPct.value = v
+    if (!isNaN(v) && v >= 300 && v <= 720) listWidthPx.value = v
   }
+
+  const savedCompare = localStorage.getItem('main-view-compare-width-px')
+  if (savedCompare) {
+    const v = Number(savedCompare)
+    if (!isNaN(v) && v >= 280 && v <= 560) compareWidthPx.value = v
+  }
+
+  const savedOpen = localStorage.getItem('main-view-compare-open')
+  if (savedOpen === '0') compareWorkspaceOpen.value = false
 
   // 启动系统代理状态轮询（开启时 banner 才能正确显示）
   systemProxyStore.startPolling()
@@ -268,74 +259,82 @@ onUnmounted(() => {
   systemProxyStore.stopPolling()
 })
 
-// 拖拽分割线
-function onDividerMouseDown(e: MouseEvent): void {
-  e.preventDefault()
-  if (!containerRef.value) return
-
-  const startY = e.clientY
-  const startPct = splitPct.value
-
-  function onMouseMove(e: MouseEvent): void {
-    const rect = containerRef.value!.getBoundingClientRect()
-    const delta = e.clientY - startY
-    const deltaPct = (delta / rect.height) * 100
-    let newPct = startPct + deltaPct
-    newPct = Math.max(20, Math.min(80, newPct))
-    splitPct.value = Math.round(newPct)
+function onCompareMinimizeChange(minimized: boolean): void {
+  if (minimized) {
+    compareWorkspaceOpen.value = false
+    localStorage.setItem('main-view-compare-open', '0')
   }
-
-  function onMouseUp(): void {
-    document.removeEventListener('mousemove', onMouseMove)
-    document.removeEventListener('mouseup', onMouseUp)
-    document.body.style.cursor = ''
-    document.body.style.userSelect = ''
-    // 保存用户偏好
-    localStorage.setItem('main-view-split-pct', String(splitPct.value))
-  }
-
-  document.body.style.cursor = 'row-resize'
-  document.body.style.userSelect = 'none'
-  document.addEventListener('mousemove', onMouseMove)
-  document.addEventListener('mouseup', onMouseUp)
 }
 
-// 双击分割线恢复默认比例
-function resetSplit(): void {
-  splitPct.value = 60
-  localStorage.setItem('main-view-split-pct', '60')
+function toggleCompareWorkspace(): void {
+  compareWorkspaceOpen.value = !compareWorkspaceOpen.value
+  localStorage.setItem('main-view-compare-open', compareWorkspaceOpen.value ? '1' : '0')
+  if (compareWorkspaceOpen.value) {
+    compareResultRef.value?.expand()
+  }
 }
 
-// 拖拽分隔条：左右比例（列表占左侧百分比）
+function handleCloseCompare(): void {
+  requestStore.compareResult = null
+}
+
+function handleFocusFilter(): void {
+  requestStore.toggleFilterPanel()
+  if (requestStore.isFilterPanelOpen) {
+    domainFilterRef.value?.focusInput()
+  }
+}
+
 function onListSplitterMouseDown(e: MouseEvent): void {
   e.preventDefault()
-  if (!topAreaRef.value) return
   const startX = e.clientX
-  const startPct = listWidthPct.value
+  const startWidth = listWidthPx.value
   function onMouseMove(ev: MouseEvent): void {
-    const rect = topAreaRef.value!.getBoundingClientRect()
-    const delta = ev.clientX - startX
-    const deltaPct = (delta / rect.width) * 100
-    let newPct = startPct + deltaPct
-    newPct = Math.max(20, Math.min(70, newPct))   // 防任一侧被压到不可用
-    listWidthPct.value = Math.round(newPct)
+    const next = startWidth + (ev.clientX - startX)
+    listWidthPx.value = Math.round(Math.max(300, Math.min(720, next)))
   }
   function onMouseUp(): void {
     document.removeEventListener('mousemove', onMouseMove)
     document.removeEventListener('mouseup', onMouseUp)
     document.body.style.cursor = ''
     document.body.style.userSelect = ''
-    localStorage.setItem('main-view-list-width-pct', String(listWidthPct.value))
+    localStorage.setItem('main-view-list-width-px', String(listWidthPx.value))
   }
   document.body.style.cursor = 'col-resize'
   document.body.style.userSelect = 'none'
   document.addEventListener('mousemove', onMouseMove)
   document.addEventListener('mouseup', onMouseUp)
 }
-// 双击分隔条恢复默认比例
+
 function resetListSplit(): void {
-  listWidthPct.value = 38
-  localStorage.setItem('main-view-list-width-pct', '38')
+  listWidthPx.value = 440
+  localStorage.setItem('main-view-list-width-px', '440')
+}
+
+function onCompareSplitterMouseDown(e: MouseEvent): void {
+  e.preventDefault()
+  const startX = e.clientX
+  const startWidth = compareWidthPx.value
+  function onMouseMove(ev: MouseEvent): void {
+    const next = startWidth - (ev.clientX - startX)
+    compareWidthPx.value = Math.round(Math.max(280, Math.min(560, next)))
+  }
+  function onMouseUp(): void {
+    document.removeEventListener('mousemove', onMouseMove)
+    document.removeEventListener('mouseup', onMouseUp)
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+    localStorage.setItem('main-view-compare-width-px', String(compareWidthPx.value))
+  }
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+  document.addEventListener('mousemove', onMouseMove)
+  document.addEventListener('mouseup', onMouseUp)
+}
+
+function resetCompareSplit(): void {
+  compareWidthPx.value = 360
+  localStorage.setItem('main-view-compare-width-px', '360')
 }
 
 // 域名过滤防抖保存
@@ -370,6 +369,8 @@ async function handleCompare(): Promise<void> {
     return
   }
   try {
+    compareWorkspaceOpen.value = true
+    localStorage.setItem('main-view-compare-open', '1')
     await requestStore.doCompare()
     toast.success('对比完成')
   } catch (error: any) {

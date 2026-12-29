@@ -18,21 +18,21 @@
 
     <!-- 差异列表 -->
     <div class="diff-section">
-      <div class="section-title">📊 差异概览</div>
+      <div class="section-title">差异概览</div>
       <div class="diff-highlights">
         <div v-for="item in highlights" :key="item.label" class="highlight-item">
           <span :class="['highlight-badge', item.type]">{{ item.badge }}</span>
           <span class="highlight-label">{{ item.label }}</span>
         </div>
         <div v-if="highlights.length === 0" class="no-diff">
-          ✅ 两个请求完全相同
+          两个请求完全相同
         </div>
       </div>
     </div>
 
     <!-- 相同项 -->
     <div v-if="sameItems.length > 0" class="diff-section">
-      <div class="section-title">✅ 相同项</div>
+      <div class="section-title">相同项</div>
       <div class="same-items">
         <span v-for="item in sameItems" :key="item" class="same-item">{{ item }}</span>
       </div>
@@ -192,7 +192,7 @@ const sameItems = computed(() => {
 }
 
 .highlight-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
@@ -200,18 +200,18 @@ const sameItems = computed(() => {
 }
 
 .highlight-badge.added {
-  background: rgba(74, 222, 128, 0.2);
-  color: var(--color-success);
+  background: var(--diff-add-bg);
+  color: var(--diff-add);
 }
 
 .highlight-badge.removed {
-  background: rgba(248, 113, 113, 0.2);
-  color: var(--color-danger);
+  background: var(--diff-del-bg);
+  color: var(--diff-del);
 }
 
 .highlight-badge.changed {
-  background: rgba(251, 191, 36, 0.2);
-  color: var(--color-warning);
+  background: var(--diff-chg-bg);
+  color: var(--diff-chg);
 }
 
 .highlight-label {
@@ -235,8 +235,8 @@ const sameItems = computed(() => {
   padding: 4px 10px;
   border-radius: 4px;
   font-size: 12px;
-  background: rgba(74, 222, 128, 0.1);
-  color: var(--color-success);
-  border: 1px solid rgba(74, 222, 128, 0.2);
+  background: var(--ok-bg);
+  color: var(--ok);
+  border: 1px solid var(--line);
 }
 </style>

@@ -4,7 +4,6 @@
       <!-- 头部 -->
       <div class="panel-header">
         <h3 class="panel-title">
-          <span>💾</span>
           <span>会话管理</span>
           <span class="session-count">{{ sessions.length }} 个会话</span>
         </h3>
@@ -39,7 +38,6 @@
           :key="session.id"
           class="session-item"
         >
-          <span class="session-icon">📁</span>
           <div class="session-info">
             <div class="session-name">{{ session.name }}</div>
             <div class="session-meta">
@@ -52,10 +50,10 @@
               加载
             </button>
             <button class="btn-icon" @click="startRename(session)" title="重命名">
-              ✏️
+              编辑
             </button>
             <button class="btn-icon danger" @click="handleDelete(session)" title="删除">
-              🗑️
+              删除
             </button>
           </div>
         </div>
@@ -64,7 +62,7 @@
       <!-- 保存弹窗 -->
       <div v-if="showSaveDialog" class="save-dialog-overlay" @click.self="showSaveDialog = false">
         <div class="save-dialog">
-          <h4>💾 保存当前会话</h4>
+          <h4>保存当前会话</h4>
           <div class="form-group">
             <label>会话名称</label>
             <input
@@ -94,7 +92,7 @@
       <!-- 重命名弹窗 -->
       <div v-if="renamingSession" class="save-dialog-overlay" @click.self="renamingSession = null">
         <div class="save-dialog">
-          <h4>✏️ 重命名会话</h4>
+          <h4>重命名会话</h4>
           <div class="form-group">
             <label>新名称</label>
             <input
@@ -214,11 +212,8 @@ async function handleRename(): Promise<void> {
 <style scoped>
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -226,36 +221,39 @@ async function handleRename(): Promise<void> {
 }
 
 .session-panel {
-  background: var(--color-surface, #2d2d2d);
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
   width: 600px;
   max-width: 90vw;
   max-height: 80vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  color: var(--text);
 }
 
 .panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--color-border, #3d3d3d);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
 }
 
 .panel-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .session-count {
   font-size: 12px;
   font-weight: 400;
-  color: var(--color-text-secondary, #999);
+  color: var(--text-2);
   margin-left: 8px;
 }
 
@@ -266,62 +264,44 @@ async function handleRename(): Promise<void> {
 }
 
 .search-bar {
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--color-border, #3d3d3d);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
 }
 
-.input {
+.search-bar .input {
   width: 100%;
-  padding: 8px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--color-border, #3d3d3d);
-  background: var(--color-bg, #1a1a1a);
-  color: var(--color-text, #f0f0f0);
-  font-size: 13px;
-  outline: none;
-}
-
-.input:focus {
-  border-color: var(--color-primary, #60a5fa);
 }
 
 .sessions-list {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 20px;
+  padding: 12px 16px;
 }
 
 .empty-state {
   text-align: center;
   padding: 40px 20px;
-  color: var(--color-text-secondary, #999);
+  color: var(--text-2);
 }
 
 .empty-state .hint {
   font-size: 12px;
   margin-top: 8px;
-  opacity: 0.7;
+  color: var(--text-3);
 }
 
 .session-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--color-border, #3d3d3d);
-  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
   margin-bottom: 8px;
-  transition: all 0.15s;
 }
 
 .session-item:hover {
-  border-color: var(--color-primary, #60a5fa);
-  background: rgba(96, 165, 250, 0.05);
-}
-
-.session-icon {
-  font-size: 24px;
-  flex-shrink: 0;
+  background: var(--hover);
 }
 
 .session-info {
@@ -331,13 +311,13 @@ async function handleRename(): Promise<void> {
 
 .session-name {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
   margin-bottom: 2px;
 }
 
 .session-meta {
   font-size: 12px;
-  color: var(--color-text-secondary, #999);
+  color: var(--text-2);
   display: flex;
   gap: 12px;
 }
@@ -349,81 +329,14 @@ async function handleRename(): Promise<void> {
   flex-shrink: 0;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s;
-}
-
-.btn-primary {
-  background: var(--color-primary, #60a5fa);
-  color: white;
-}
-
-.btn-primary:hover {
-  filter: brightness(1.1);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background: transparent;
-  color: var(--color-text-secondary, #999);
-  border: 1px solid var(--color-border, #3d3d3d);
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg, #1a1a1a);
-  color: var(--color-text, #f0f0f0);
-}
-
-.btn-sm {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
-.btn-icon {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-secondary, #999);
-  cursor: pointer;
-  transition: all 0.15s;
-  font-size: 14px;
-}
-
-.btn-icon:hover {
-  background: var(--color-bg, #1a1a1a);
-  color: var(--color-text, #f0f0f0);
-}
-
 .btn-icon.danger:hover {
-  color: var(--color-danger, #f87171);
+  color: var(--err);
 }
 
-/* 保存弹窗 */
 .save-dialog-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -431,36 +344,39 @@ async function handleRename(): Promise<void> {
 }
 
 .save-dialog {
-  background: var(--color-surface, #2d2d2d);
-  border-radius: 12px;
-  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  padding: 16px;
   width: 400px;
   max-width: 90vw;
+  color: var(--text);
 }
 
 .save-dialog h4 {
-  margin-bottom: 16px;
-  font-size: 16px;
+  margin-bottom: 12px;
+  font-size: 14px;
 }
 
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .form-group label {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   margin-bottom: 6px;
-  color: var(--color-text-secondary, #999);
+  color: var(--text-2);
 }
 
 .dialog-info {
-  background: var(--color-bg, #1a1a1a);
-  border: 1px solid var(--color-border, #3d3d3d);
-  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
   padding: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .info-row {
@@ -471,7 +387,7 @@ async function handleRename(): Promise<void> {
 }
 
 .info-label {
-  color: var(--color-text-secondary, #999);
+  color: var(--text-2);
 }
 
 .dialog-actions {

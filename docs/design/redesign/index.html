@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-accent="blue" data-accent-default="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PowerCatch 视觉重设计 · 评审目录</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="mockup.css" />
+</head>
+<body>
+  <div class="review-bar">
+    <span class="brand">PowerCatch 视觉重设计</span>
+    <span class="muted">评审稿 · 不改产品代码</span>
+    <span class="spacer"></span>
+    <div class="seg">
+      <button type="button" data-set-theme="light">浅色</button>
+      <button type="button" data-set-theme="dark">深色</button>
+    </div>
+  </div>
+  <div class="hub">
+    <h1>先看稿，再拍板</h1>
+    <p class="lead">本目录是 PowerCatch 的视觉与信息架构重设计交付。所有页面使用同一套字体、字号、线框和组件。布局对比默认用克制蓝；强调色对比单独切换 Blue / Indigo。</p>
+
+    <h2>请回答这 6 个评审问题</h2>
+    <ol>
+      <li><strong>主界面采用布局 A 还是 B？</strong> A 保留「列表 + 详情 + 底部对比」的抓包几何；B 用左侧工具轨，并把对比做成右侧独立工作区。</li>
+      <li><strong>强调色用克制蓝还是靛紫？</strong> 已选定克制蓝。方法色和 Diff 色不跟强调色走。</li>
+      <li><strong>字体栈是否接受？</strong> 界面用系统字体 + 苹方 / 雅黑，全应用一套界面字体、一套等宽字体。</li>
+      <li><strong>密度 / 字号是否可接受？</strong> UI 最小 12px。中文是否够清楚，列表在 1400×900 是否仍能扫得动？</li>
+      <li><strong>命令面板是否进入后续实装？</strong> 稿里画了入口和打开态，覆盖工具、导航、主题。这是可选壳层，不是承诺实现。</li>
+      <li><strong>设置、Diff、AI、弹窗是否已经像同一产品？</strong> 请对照主界面看按钮、Tab、输入框和标题栏是否统一。</li>
+    </ol>
+
+    <h2>样稿</h2>
+    <div class="hub-grid">
+      <a class="hub-card" href="main-layout-a.html"><strong>布局 A · 抓包工作台</strong><span>保留列表 / 详情 / 底部对比，重做壳层与工具分组。</span></a>
+      <a class="hub-card" href="main-layout-b.html"><strong>布局 B · 工具轨 + 对比工作区</strong><span>左侧细轨收工具，对比改为右侧独立栏。</span></a>
+      <a class="hub-card" href="main-layout-b.html?view=tree"><strong>布局 B · 树状视图</strong><span>同一套新壳下的路径树：域名根、中间段、叶子请求。可展开折叠。</span></a>
+      <a class="hub-card" href="command-palette.html"><strong>命令面板打开态</strong><span>⌘K 覆盖工具、导航、主题。可搜索过滤。</span></a>
+      <a class="hub-card" href="accent-compare.html"><strong>强调色对比</strong><span>已选定克制蓝。此页仅保留对照。</span></a>
+      <a class="hub-card" href="settings.html"><strong>设置</strong><span>代理、过滤、节流、AI、忽略规则、主题、证书安装。</span></a>
+      <a class="hub-card" href="diff.html"><strong>Diff 视图</strong><span>双请求卡片、五类 Tab、增删改行。</span></a>
+      <a class="hub-card" href="ai-result.html"><strong>AI 分析结果</strong><span>Handler、场景统计、表格、curl 断言。</span></a>
+      <a class="hub-card" href="rewrite-modal.html"><strong>Rewrite Rules 弹层</strong><span>压暗主界面上的规则列表与编辑区。</span></a>
+      <a class="hub-card" href="components.html"><strong>组件规范</strong><span>按钮、输入、Tab、徽章、方法色、Diff 色。可切主题与强调色。</span></a>
+      <a class="hub-card" href="DESIGN.md"><strong>DESIGN.md</strong><span>原则、token、IA、布局取舍、实现映射说明。</span></a>
+    </div>
+
+    <p class="note">字体栈：UI = -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif。Mono = "SF Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace。样稿可直接本地打开，无需构建。</p>
+  </div>
+  <script src="mockup.js"></script>
+</body>
+</html>

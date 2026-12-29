@@ -120,7 +120,7 @@ onMounted(() => {
 
 <style scoped>
 .code-container {
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.6;
   overflow-x: auto;

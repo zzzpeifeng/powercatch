@@ -10,7 +10,7 @@
       <div class="flex items-start justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-700">
         <div>
           <h3 class="text-base font-semibold text-[var(--color-text)] flex items-center gap-2">
-            <span>🤖</span> AI 智能忽略建议
+            AI 智能忽略建议
           </h3>
           <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
             以下字段可能为易变 / 噪声字段，勾选后将加入「对比忽略规则」，重新对比时不计入差异。
@@ -31,7 +31,6 @@
         </div>
 
         <div v-else-if="groups.length === 0" class="flex flex-col items-center justify-center gap-2 py-10 text-gray-400 dark:text-gray-500">
-          <span class="text-2xl">✅</span>
           <span class="text-sm">未发现可忽略的易变字段</span>
         </div>
 

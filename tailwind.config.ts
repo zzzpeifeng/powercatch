@@ -8,23 +8,32 @@ export default {
   darkMode: 'class',  // 使用 class 策略支持手动主题切换
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-ui)'],
+        mono: ['var(--font-mono)'],
+      },
+      fontSize: {
+        xs: ['12px', '16px'],
+        sm: ['13px', '18px'],
+        base: ['13px', '18px'],
+      },
       colors: {
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: 'var(--accent-soft)',
+          100: 'var(--accent-soft)',
+          200: 'var(--accent-soft-2)',
+          300: 'var(--accent-hover)',
+          400: 'var(--accent)',
+          500: 'var(--accent)',
+          600: 'var(--accent-hover)',
+          700: 'var(--accent-press)',
+          800: 'var(--accent-text)',
+          900: 'var(--accent-text)',
         },
-        success: '#22c55e',
-        warning: '#f59e0b',
-        danger: '#ef4444',
-        info: '#3b82f6',
+        success: 'var(--ok)',
+        warning: 'var(--warn)',
+        danger: 'var(--err)',
+        info: 'var(--info)',
       }
     },
   },
