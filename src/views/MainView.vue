@@ -219,7 +219,7 @@ watch(() => requestStore.viewMode, () => {
 })
 
 const compareResultRef = ref<{ expand: () => void } | null>(null)
-const compareWorkspaceOpen = ref<boolean>(true)
+const compareWorkspaceOpen = ref<boolean>(false)
 
 /** 布局 B：列表默认约 440px，对比工作区约 360px */
 const listWidthPx = ref<number>(440)
@@ -239,9 +239,6 @@ onMounted(() => {
     const v = Number(savedCompare)
     if (!isNaN(v) && v >= 280 && v <= 560) compareWidthPx.value = v
   }
-
-  const savedOpen = localStorage.getItem('main-view-compare-open')
-  if (savedOpen === '0') compareWorkspaceOpen.value = false
 
   // 启动系统代理状态轮询（开启时 banner 才能正确显示）
   systemProxyStore.startPolling()
@@ -276,6 +273,8 @@ function toggleCompareWorkspace(): void {
 
 function handleCloseCompare(): void {
   requestStore.compareResult = null
+  compareWorkspaceOpen.value = false
+  localStorage.setItem('main-view-compare-open', '0')
 }
 
 function handleFocusFilter(): void {
