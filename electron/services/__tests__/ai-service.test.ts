@@ -174,9 +174,9 @@ describe('fillPromptTemplate - QA 补充覆盖（回归防护）', () => {
     expect(prompt).not.toContain('x'.repeat(2000))
   })
 
-  it('默认 Prompt 模板以 {diff_result} 为核心（向后兼容主路径）', () => {
-    expect(DEFAULT_PROMPT_V1).toContain('{diff_result}')
-    expect(DEFAULT_PROMPT_V2).toContain('{diff_result}')
+  it('默认 Prompt 模板以 {classified_diff} 为核心（向后兼容主路径）', () => {
+    expect(DEFAULT_PROMPT_V1).toContain('{classified_diff}')
+    expect(DEFAULT_PROMPT_V2).toContain('{classified_diff}')
   })
 })
 
@@ -209,7 +209,8 @@ describe('diff-engine 行为级回归（缺口3）', () => {
     // 序列化输出含 [概览] 与修改标记 ~ price: 100 → 120
     const text = serializeDiffForPrompt(diff, 200)
     expect(text).toContain('[概览]')
-    expect(text).toContain('~ price: 100 → 120')
+    expect(text).toContain('~ 响应体 price: 100 → 120')
+    expect(text).toContain('[业务差异]')
   })
 
   it('完全一致请求：overview.different 为空且序列化输出包含「不同: 无」', () => {

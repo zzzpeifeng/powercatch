@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-accent="blue" data-accent-default="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PowerCatch 重设计 · Diff 视图</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="mockup.css" />
+</head>
+<body>
+  <div class="review-bar">
+    <a class="back" href="index.html">← 评审目录</a>
+    <span class="brand">Diff 视图</span>
+    <span class="muted">两次 POST /api/v1/order</span>
+    <span class="spacer"></span>
+    <div class="seg">
+      <button type="button" data-set-theme="light">浅色</button>
+      <button type="button" data-set-theme="dark">深色</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="window">
+      <header class="titlebar">
+        <div class="traffic"><i class="c"></i><i class="m"></i><i class="x"></i></div>
+        <span class="app-name">PowerCatch</span>
+        <span class="route">Diff 视图</span>
+        <div class="tb-actions">
+          <button class="btn btn-ghost" type="button">命令 <span class="kbd">⌘K</span></button>
+        </div>
+      </header>
+      <div class="diff-page">
+        <div class="diff-toolbar">
+          <button class="btn btn-secondary" type="button">返回</button>
+          <strong style="font-size:14px">Diff 视图</strong>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn btn-secondary" type="button">交换</button>
+          <button class="btn btn-ghost btn-danger" type="button">清空</button>
+          <button class="btn btn-secondary" type="button">导出 HTML</button>
+          <button class="btn btn-secondary" type="button">Markdown</button>
+          <button class="btn btn-secondary" type="button">JSON</button>
+        </div>
+        <div class="req-cards">
+          <div class="req-card">
+            <div class="lbl">请求 1（较旧）· iPhone 15</div>
+            <div class="line"><span class="method m-POST">POST</span> /api/v1/order</div>
+            <div class="hint">201 · 1.2 KB · 186ms · api.shop.example</div>
+          </div>
+          <div class="req-card">
+            <div class="lbl">请求 2（较新）· Pixel 8</div>
+            <div class="line"><span class="method m-POST">POST</span> /api/v1/order</div>
+            <div class="hint">201 · 1.2 KB · 214ms · api.shop.example</div>
+          </div>
+        </div>
+        <div class="tabs">
+          <button class="tab" type="button" data-tab-group="diff" data-tab="ov">概览</button>
+          <button class="tab" type="button" data-tab-group="diff" data-tab="qh">请求头 · 2</button>
+          <button class="tab is-on" type="button" data-tab-group="diff" data-tab="qb">请求体 · 1</button>
+          <button class="tab" type="button" data-tab-group="diff" data-tab="sh">响应头 · 1</button>
+          <button class="tab" type="button" data-tab-group="diff" data-tab="sb">响应体 · 3</button>
+        </div>
+        <div class="diff-body">
+          <div data-panel-group="diff" data-panel="ov" hidden>
+            <div class="card" style="margin-top:10px">
+              <h3>概览</h3>
+              <p><span class="badge badge-ok">方法相同</span> <span class="badge badge-ok">路径相同</span> <span class="badge badge-ok">状态码相同</span> <span class="badge badge-warn">请求体不同</span> <span class="badge badge-warn">响应体不同</span></p>
+            </div>
+          </div>
+          <div data-panel-group="diff" data-panel="qh" hidden>
+            <div class="diff-row chg" style="margin-top:8px"><div class="tag">changed</div><div class="cell">User-Agent: ShopApp/6.12.0 iOS/18.2</div><div class="cell">User-Agent: ShopApp/6.12.0 Android/15</div></div>
+            <div class="diff-row chg"><div class="tag">changed</div><div class="cell">X-Device-Id: ios_19c2</div><div class="cell">X-Device-Id: and_77e1</div></div>
+          </div>
+          <div data-panel-group="diff" data-panel="qb">
+            <div class="diff-row" style="margin-top:8px"><div class="tag">same</div><div class="cell">"skuId": "sku_8821"</div><div class="cell">"skuId": "sku_8821"</div></div>
+            <div class="diff-row"><div class="tag">same</div><div class="cell">"qty": 1</div><div class="cell">"qty": 1</div></div>
+            <div class="diff-row add"><div class="tag">added</div><div class="cell"></div><div class="cell">"couponId": "cpn_newyear"</div></div>
+            <div class="diff-row chg"><div class="tag">changed</div><div class="cell">"client.os": "iOS"</div><div class="cell">"client.os": "Android"</div></div>
+          </div>
+          <div data-panel-group="diff" data-panel="sh" hidden>
+            <div class="diff-row chg" style="margin-top:8px"><div class="tag">changed</div><div class="cell">X-Trace-Id: trc_aa19c0e2</div><div class="cell">X-Trace-Id: trc_bb20d1f3</div></div>
+          </div>
+          <div data-panel-group="diff" data-panel="sb" hidden>
+            <div class="diff-row chg" style="margin-top:8px"><div class="tag">changed</div><div class="cell">"orderId": "ord_9f2a"</div><div class="cell">"orderId": "ord_a81c"</div></div>
+            <div class="diff-row chg"><div class="tag">changed</div><div class="cell">"payable": 12800</div><div class="cell">"payable": 11900</div></div>
+            <div class="diff-row add"><div class="tag">added</div><div class="cell"></div><div class="cell">"couponDiscount": 900</div></div>
+            <div class="diff-row del"><div class="tag">removed</div><div class="cell">"promoHint": null</div><div class="cell"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="font-caption">UI：-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif · Mono："SF Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace</p>
+  </div>
+  <script src="mockup.js"></script>
+</body>
+</html>

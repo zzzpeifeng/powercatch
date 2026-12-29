@@ -39,13 +39,11 @@
 
     <!-- Binary -->
     <div v-else-if="diff?.type === 'binary'" class="empty-state">
-      <div class="empty-icon">📦</div>
       <div class="empty-text">无法对比二进制内容</div>
     </div>
 
     <!-- Empty -->
     <div v-else class="empty-state">
-      <div class="empty-icon">📄</div>
       <div class="empty-text">无内容</div>
     </div>
   </div>
@@ -99,7 +97,7 @@ function formatValue(value: any): string {
   grid-template-columns: 200px 1fr;
   padding: 8px 16px;
   border-bottom: 1px solid var(--color-border);
-  font-family: 'SF Mono', Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
 }
 
@@ -108,15 +106,18 @@ function formatValue(value: any): string {
 }
 
 .json-row.added {
-  background: rgba(74, 222, 128, 0.08);
+  background: var(--diff-add-bg);
+  color: var(--diff-add);
 }
 
 .json-row.removed {
-  background: rgba(248, 113, 113, 0.08);
+  background: var(--diff-del-bg);
+  color: var(--diff-del);
 }
 
 .json-row.modified {
-  background: rgba(251, 191, 36, 0.08);
+  background: var(--diff-chg-bg);
+  color: var(--diff-chg);
 }
 
 .json-path {
@@ -169,7 +170,7 @@ function formatValue(value: any): string {
   grid-template-columns: 50px 1fr;
   padding: 4px 16px;
   border-bottom: 1px solid var(--color-border);
-  font-family: 'SF Mono', Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
 }
 
@@ -178,11 +179,13 @@ function formatValue(value: any): string {
 }
 
 .text-line.added {
-  background: rgba(74, 222, 128, 0.08);
+  background: var(--diff-add-bg);
+  color: var(--diff-add);
 }
 
 .text-line.removed {
-  background: rgba(248, 113, 113, 0.08);
+  background: var(--diff-del-bg);
+  color: var(--diff-del);
 }
 
 .line-num {

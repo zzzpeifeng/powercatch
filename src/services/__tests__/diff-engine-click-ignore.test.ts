@@ -17,6 +17,16 @@ describe('buildIgnoreRuleFromDiffEntry', () => {
     expect(buildIgnoreRuleFromDiffEntry({ category: 'body', path: 'user.token' })).toBe('user.token')
   })
 
+  it('数组路径忽略叶子名，而不是不稳定的下标', () => {
+    expect(buildIgnoreRuleFromDiffEntry({ category: 'body', path: 'list[0].price' })).toBe('*.price')
+    expect(buildIgnoreRuleFromDiffEntry({ category: 'body', path: 'items[sku=A].price' })).toBe('*.price')
+  })
+
+  it('整行数组差异不生成 *.数组名', () => {
+    expect(buildIgnoreRuleFromDiffEntry({ category: 'body', path: 'items[sku=A]' })).toBe('')
+    expect(buildIgnoreRuleFromDiffEntry({ category: 'body', path: 'list[0]' })).toBe('')
+  })
+
   it('缺省字段返回空串', () => {
     expect(buildIgnoreRuleFromDiffEntry({ category: 'header' })).toBe('')
     expect(buildIgnoreRuleFromDiffEntry({ category: 'body' })).toBe('')

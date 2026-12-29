@@ -61,10 +61,10 @@
 
           <div class="rule-actions">
             <button class="btn-icon small" @click="handleEdit(rule)" title="编辑">
-              ✏️
+              编辑
             </button>
             <button class="btn-icon small" @click="handleDelete(rule.id)" title="删除">
-              🗑️
+              删除
             </button>
           </div>
         </div>
@@ -487,14 +487,14 @@ input:checked + .toggle-slider:before {
 }
 
 .detail-value {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--color-primary);
   word-break: break-all;
 }
 
 .detail-value.file-path {
   color: var(--color-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .rule-actions {

@@ -136,7 +136,7 @@ async function copyPython(): Promise<void> {
 /* 代码块：超长内容自动换行 */
 .code-block {
   margin: 0;
-  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.5;
   white-space: pre-wrap;      /* 保留空白符但允许换行 */

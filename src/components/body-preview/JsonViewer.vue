@@ -1,47 +1,37 @@
 <template>
   <div class="json-viewer">
-    <!-- 工具栏 -->
     <div class="flex items-center gap-2 mb-2 flex-wrap">
-      <!-- 搜索框 -->
       <div class="relative flex-1 min-w-[160px] max-w-[280px]">
         <input
           v-model="searchQuery"
           type="text"
           placeholder="搜索 key 或 value..."
-          class="w-full text-xs px-2 py-1 pl-6 border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:border-blue-400"
+          class="input w-full"
+          style="padding-left: 26px"
         />
-        <svg class="absolute left-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        <svg class="ico ico-14 absolute left-1.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" style="color:var(--text-3)">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/>
         </svg>
-        <span v-if="searchQuery && matchCount > 0" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">
+        <span v-if="searchQuery && matchCount > 0" class="absolute right-1.5 top-1/2 -translate-y-1/2" style="font-size:12px;color:var(--text-3)">
           {{ matchCount }} 条
         </span>
       </div>
-      <!-- 展开/折叠全部 -->
+      <button class="btn btn-secondary" type="button" @click="expandAll">展开全部</button>
+      <button class="btn btn-secondary" type="button" @click="collapseAll">折叠全部</button>
       <button
-        class="text-[11px] px-2 py-1 rounded border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-        @click="expandAll"
-      >
-        展开全部
-      </button>
-      <button
-        class="text-[11px] px-2 py-1 rounded border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-        @click="collapseAll"
-      >
-        折叠全部
-      </button>
-      <!-- 复制按钮 -->
-      <button
-        class="text-[11px] px-2 py-1 rounded border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+        class="btn btn-ghost"
+        type="button"
+        :class="{ 'is-copied': copied }"
+        title="复制 JSON"
         @click="copyJson"
       >
-        {{ copied ? '已复制' : '复制 JSON' }}
+        <svg class="ico ico-14" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>
+        {{ copied ? '已复制' : '复制' }}
       </button>
-      <span v-if="isLarge" class="text-[10px] text-gray-400">数据量较大，已自动折叠</span>
+      <span v-if="isLarge" style="font-size:12px;color:var(--text-3)">数据量较大，已自动折叠</span>
     </div>
 
-    <!-- JSON 树 -->
-    <div class="json-tree-container border border-gray-200 dark:border-gray-700 rounded-md overflow-auto" style="max-height: 50vh">
+    <div class="json-tree-container overflow-auto" style="max-height: 50vh; background: transparent">
       <JsonPretty
         :key="forceRenderKey"
         :data="data"
@@ -49,13 +39,12 @@
         :show-line="false"
         :show-double-quotes="true"
         :highlight-selected-node="false"
-        class="p-2"
+        class="p-0"
         @node-click="onNodeClick"
       />
     </div>
 
-    <!-- 路径复制提示 -->
-    <div v-if="copiedPath" class="mt-1 text-[10px] text-green-600 dark:text-green-400">
+    <div v-if="copiedPath" class="mt-1" style="font-size:12px;color:var(--ok)">
       已复制路径: {{ copiedPath }}
     </div>
   </div>
@@ -128,7 +117,6 @@ function copyJson() {
 }
 
 function onNodeClick(node: any) {
-  // 构建 JSONPath
   const path = buildJsonPath(node)
   if (path) {
     navigator.clipboard.writeText(path).then(() => {
@@ -140,8 +128,6 @@ function onNodeClick(node: any) {
 
 function buildJsonPath(node: any): string | null {
   if (!node) return null
-  // vue-json-pretty 的 node-click 事件传递的是节点数据
-  // 尝试从 path 属性获取
   if (node.path !== undefined) {
     return '$' + node.path
   }
@@ -151,32 +137,38 @@ function buildJsonPath(node: any): string | null {
 
 <style scoped>
 .json-tree-container {
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
+  background: transparent;
+}
+.json-viewer .btn-ghost.is-copied {
+  color: var(--ok);
 }
 
 :deep(.vjs-tree) {
   font-size: 12px;
-  font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+  font-family: var(--font-mono);
+  background: transparent;
 }
 
 :deep(.vjs-key) {
-  color: #881391;
+  color: var(--json-key);
   font-weight: 500;
 }
 
 :deep(.vjs-value-string) {
-  color: #c41a16;
+  color: var(--json-str);
 }
 
-:deep(.vjs-value-number) {
-  color: #1c00cf;
-}
-
+:deep(.vjs-value-number),
 :deep(.vjs-value-boolean) {
-  color: #1c00cf;
+  color: var(--json-num);
 }
 
 :deep(.vjs-value-null) {
-  color: #808080;
+  color: var(--text-3);
+}
+
+:deep(.vjs-tree-node:hover) {
+  background: var(--hover);
 }
 </style>

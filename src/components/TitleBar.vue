@@ -1,33 +1,33 @@
 <template>
-  <div
-    class="h-10 flex items-center justify-between bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 select-none"
-    style="-webkit-app-region: drag; padding-left: 80px; padding-right: 16px;"
-  >
-    <!-- 左侧：标题（留出 macOS 红绿灯按钮空间） -->
-    <div class="flex items-center gap-2">
-      <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">
-        {{ titleMap[route.path] || 'PowerCatch' }}
-      </span>
+  <header class="titlebar">
+    <div class="flex items-center min-w-0">
+      <span class="app-name">PowerCatch</span>
+      <span v-if="route.path !== '/'" class="route">{{ titleMap[route.path] || '' }}</span>
     </div>
 
-    <!-- 右侧：导航 -->
-    <div class="flex items-center justify-center gap-1" style="-webkit-app-region: no-drag">
+    <div class="tb-actions">
       <button
-        class="px-3 py-1 text-xs rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors leading-none"
+        v-if="route.path !== '/'"
+        class="btn btn-secondary"
+        type="button"
         @click="router.push('/')"
-        :class="{ 'text-primary-600 dark:text-primary-400 bg-blue-50 dark:bg-blue-900': route.path === '/' }"
       >
-        主页
+        返回抓包
       </button>
       <button
-        class="px-3 py-1 text-xs rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors leading-none"
+        class="btn btn-icon"
+        type="button"
+        title="设置"
+        :class="{ 'is-on': route.path === '/settings' }"
         @click="router.push('/settings')"
-        :class="{ 'text-primary-600 dark:text-primary-400 bg-blue-50 dark:bg-blue-900': route.path === '/settings' || route.path === '/cert-guide' }"
       >
-        ⚙ 设置
+        <svg class="ico" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" />
+        </svg>
       </button>
     </div>
-  </div>
+  </header>
 </template>
 
 <script setup lang="ts">
@@ -39,7 +39,10 @@ const route = useRoute()
 const titleMap: Record<string, string> = {
   '/': 'PowerCatch',
   '/ai-analysis': 'AI 代码分析',
+  '/ai-analysis/progress': 'AI 分析进度',
+  '/ai-analysis/result': 'AI 分析结果',
   '/settings': '设置',
   '/ssl-errors': 'SSL 错误',
+  '/diff': 'Diff 视图',
 }
 </script>

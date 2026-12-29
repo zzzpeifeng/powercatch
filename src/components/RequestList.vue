@@ -1,57 +1,44 @@
 <template>
-  <div class="flex flex-col">
-    <!-- 搜索筛选 -->
-    <div class="p-2 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center gap-1.5">
+  <div class="flex flex-col h-full min-h-0">
+    <div class="list-tools">
       <ViewModeSwitcher />
       <input
         :value="searchQuery"
         @input="store.setSearchQuery(($event.target as HTMLInputElement).value)"
-        class="input input-sm text-xs flex-1"
+        class="input flex-1"
         :placeholder="viewMode === 'list' ? '搜索路径、状态码...' : '搜索域名、路径、状态码、方法...'"
       />
-      <!-- 过滤按钮 -->
       <button
-        class="flex items-center gap-0.5 px-2 py-0.5 text-[11px] rounded border transition-colors"
-        :class="isFilterPanelOpen
-          ? 'bg-primary-100 dark:bg-primary-900 border-primary-300 dark:border-primary-600 text-primary-700 dark:text-primary-300'
-          : hasActiveFilters
-            ? 'bg-blue-50 dark:bg-blue-900/50 border-blue-200 dark:border-blue-700 text-blue-600 dark:text-blue-400'
-            : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-500'"
+        class="btn"
+        :class="isFilterPanelOpen || hasActiveFilters ? 'btn-primary' : 'btn-secondary'"
         @click="store.toggleFilterPanel()"
       >
-        <span>{{ isFilterPanelOpen ? '△' : '▽' }}</span>
-        <span>过滤</span>
-        <span
-          v-if="activeFilterCount > 0"
-          class="ml-0.5 px-1 py-px text-[9px] rounded-full bg-blue-500 dark:bg-blue-400 text-white leading-none"
-        >{{ activeFilterCount }}</span>
+        过滤{{ activeFilterCount > 0 ? ` · ${activeFilterCount}` : '' }}
       </button>
-      <!-- 域名排序下拉菜单（group / tree 模式显示，仅作用于域名根，决策#4） -->
-      <select
-        v-if="viewMode === 'group' || viewMode === 'tree'"
-        :value="domainSortMode"
-        @change="store.setDomainSortMode(($event.target as HTMLSelectElement).value as DomainSortMode)"
-        class="select select-xs text-xs bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded px-1.5 py-0.5 text-gray-600 dark:text-gray-300 cursor-pointer"
-      >
-        <option value="latest">最新活动</option>
-        <option value="count">请求量</option>
-        <option value="alphabetical">字母序</option>
-        <option value="firstSeen">首次出现</option>
-      </select>
-
-      <!-- 树模式：展开全部 / 折叠全部（U7，含中间节点） -->
-      <template v-if="viewMode === 'tree'">
-        <button
-          class="px-1.5 py-0.5 text-[11px] rounded border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-500 shrink-0"
-          title="展开全部（含中间节点）"
-          @click="store.expandAllPaths()"
-        >展开</button>
-        <button
-          class="px-1.5 py-0.5 text-[11px] rounded border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-500 shrink-0"
-          title="折叠全部"
-          @click="store.collapseAllPaths()"
-        >折叠</button>
-      </template>
+      <div v-if="viewMode === 'group' || viewMode === 'tree'" class="tree-tools">
+        <select
+          :value="domainSortMode"
+          @change="store.setDomainSortMode(($event.target as HTMLSelectElement).value as DomainSortMode)"
+          class="select"
+        >
+          <option value="latest">最新活动</option>
+          <option value="count">请求量</option>
+          <option value="alphabetical">字母序</option>
+          <option value="firstSeen">首次出现</option>
+        </select>
+        <template v-if="viewMode === 'tree'">
+          <button
+            class="btn btn-secondary"
+            title="展开全部（含中间节点）"
+            @click="store.expandAllPaths()"
+          >展开</button>
+          <button
+            class="btn btn-secondary"
+            title="折叠全部"
+            @click="store.collapseAllPaths()"
+          >折叠</button>
+        </template>
+      </div>
     </div>
 
     <!-- 过滤面板（展开态） -->
@@ -65,8 +52,8 @@
       ref="scrollerRef"
       class="flex-1 request-list-scroller"
       :items="displayRows"
-      :item-size="viewMode === 'tree' ? 30 : 40"
-      :style="{ '--row-h': viewMode === 'tree' ? '30px' : '40px' }"
+      :item-size="viewMode === 'tree' ? 26 : 36"
+      :style="{ '--row-h': viewMode === 'tree' ? '26px' : '36px' }"
       key-field="key"
       v-slot="{ item }"
       @scroll="onScroll"
@@ -74,48 +61,43 @@
       <!-- 域名根行（group + tree 共用） -->
       <div
         v-if="item.type === 'domain' || item.nodeKind === 'domain'"
-        class="scroller-item domain-row flex items-center gap-1.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"
+        class="scroller-item tree-row-ui domain-row cursor-pointer"
+        style="padding-left: 8px; height: 26px; min-height: 26px;"
         @click="item.nodeKind === 'domain' ? store.togglePathExpand(item.pathKey!) : store.toggleDomainExpand(item.host!)"
       >
-        <span class="text-xs text-gray-400 w-3 shrink-0">{{ item.expanded ? '▼' : '▶' }}</span>
-        <span class="text-xs shrink-0">🌐</span>
-        <span class="text-xs font-medium text-gray-700 dark:text-gray-300 truncate flex-1">{{ item.displayHost }}</span>
-        <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">
-          {{ item.count }}{{ item.totalCount ? `/${item.totalCount}` : '' }} 条
-        </span>
-        <span v-if="item.hasError" class="text-xs text-red-500 shrink-0">⚠</span>
-        <span v-if="item.pendingCount && item.pendingCount > 0" class="text-xs text-yellow-500 shrink-0">⏳{{ item.pendingCount }}</span>
-        <span v-if="item.hasChecked" class="w-1 h-6 bg-primary-500 rounded-full shrink-0"></span>
+        <svg class="tree-chevron" :class="{ 'is-collapsed': !item.expanded }" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 4.2L6 7.8l3.5-3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="truncate flex-1" style="font-weight:600;color:var(--text)">{{ item.displayHost }}</span>
+        <span v-if="item.hasChecked" class="tree-checked" title="含已选请求"></span>
+        <span v-if="item.hasError" class="tree-err" title="含错误请求"></span>
+        <span v-if="item.pendingCount && item.pendingCount > 0" class="tree-count">{{ item.pendingCount }}</span>
+        <span class="tree-count">{{ item.count }}{{ item.totalCount ? `/${item.totalCount}` : '' }}</span>
       </div>
 
-      <!-- 中间路径段行（tree 模式） -->
       <div
         v-else-if="item.nodeKind === 'intermediate'"
-        class="scroller-item row-intermediate flex items-center gap-0.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 group leading-tight"
-        :style="{ paddingLeft: (item.depth * 12 + 20) + 'px' }"
+        class="scroller-item tree-row-ui row-intermediate cursor-pointer group"
+        :style="{ paddingLeft: (item.depth * 12 + 8) + 'px', height: '26px', minHeight: '26px' }"
         @click="store.togglePathExpand(item.pathKey!)"
       >
-        <!-- 展开/折叠箭头（连接线已移除，层级仅靠缩进区分） -->
-        <span class="text-[10px] text-gray-400 dark:text-gray-500 w-3.5 shrink-0 leading-none">{{ item.expanded ? '▼' : '▶' }}</span>
-        <!-- 路径段标签 -->
-        <span class="text-xs text-gray-600 dark:text-gray-400 truncate flex-1 group-hover:text-gray-900 dark:group-hover:text-gray-200 transition-colors">{{ item.segmentLabel }}</span>
-        <!-- 仅在有错误或 pending 时才显示标记（避免每行重复"X条"） -->
-        <span v-if="item.hasErrorDescendant" class="text-[10px] text-red-400 shrink-0 opacity-70 group-hover:opacity-100">⚠</span>
-        <span v-if="item.pendingCount && item.pendingCount > 0" class="text-[10px] text-yellow-500 shrink-0 opacity-70 group-hover:opacity-100">⏳{{ item.pendingCount }}</span>
-        <!-- hover 时显示后代计数 -->
-        <span class="text-[10px] text-gray-400 dark:text-gray-500 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">{{ item.descendantCount }}</span>
-        <span v-if="item.hasCheckedDescendant" class="w-1 h-5 bg-primary-400 rounded-full shrink-0 opacity-60"></span>
+        <svg class="tree-chevron" :class="{ 'is-collapsed': !item.expanded }" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 4.2L6 7.8l3.5-3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="truncate flex-1" style="font-family:var(--font-mono);color:var(--text-2)">{{ item.segmentLabel }}</span>
+        <span v-if="item.hasCheckedDescendant" class="tree-checked"></span>
+        <span v-if="item.hasErrorDescendant" class="tree-err"></span>
+        <span v-if="item.pendingCount && item.pendingCount > 0" class="tree-count">{{ item.pendingCount }}</span>
+        <span class="tree-count opacity-0 group-hover:opacity-100">{{ item.descendantCount }}</span>
       </div>
 
-      <!-- 叶子请求行（tree 模式）：方法 + 路径 + 时间/状态码/耗时/IP 同行 -->
       <div
         v-else-if="item.nodeKind === 'leaf'"
-        class="scroller-item row-leaf flex items-center gap-1.5 overflow-hidden"
-        :style="{ paddingLeft: (item.depth * 12 + 20) + 'px', height: 'var(--row-h)' }"
+        class="scroller-item tree-row-ui row-leaf overflow-hidden"
+        :style="{ paddingLeft: (item.depth * 12 + 8) + 'px', height: '26px', minHeight: '26px' }"
         :class="{
           selected: selectedRequest?.id === item.request!.id,
-          'bg-blue-50 dark:bg-blue-900': item.request!.checked,
-          'bg-yellow-50 dark:bg-yellow-900/30': item.highlighted,
+          'is-sel': selectedRequest?.id === item.request!.id,
         }"
         @click="$emit('select', item.request!)"
         @contextmenu.prevent="handleContextMenu($event, item.request!)"
@@ -126,93 +108,67 @@
           class="flex-shrink-0 cursor-pointer"
           @click.stop="$emit('toggle-check', item.request!)"
         />
-        <span class="text-[11px] font-semibold shrink-0" :class="methodClass(item.request!.method)">{{ item.request!.method }}</span>
+        <span class="shrink-0" :class="methodClass(item.request!.method)">{{ item.request!.method }}</span>
         <span
-          class="text-[11px] font-medium truncate flex-1 min-w-0"
-          :class="isLeafError(item) ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'"
+          class="truncate flex-1 min-w-0"
+          style="font-family:var(--font-mono);color:var(--text)"
           :title="item.request!.path"
         ><span :class="{ 'font-bold': isSegmentHighlighted(item) }">{{ item.segmentLabel }}</span></span>
         <span
           v-if="item.request!.isGraphQL && item.request!.graphQLOperationName"
-          class="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+          class="badge shrink-0"
           :class="graphQLOperationClass(item.request!.graphQLOperationType)"
         >
           {{ item.request!.graphQLOperationName }}
         </span>
         <span
           v-if="item.request!.isWebSocket"
-          class="text-[10px] px-1.5 py-0.5 rounded-full shrink-0 bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
+          class="method-ws shrink-0"
           title="WebSocket 连接"
-        >
-          🔌 WS
-        </span>
-        <span class="text-[11px] text-gray-500 dark:text-gray-400 shrink-0 font-mono tabular-nums">{{ formatTime(item.request!.capturedAt) }}</span>
-        <span class="text-[11px] shrink-0" :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : 'text-gray-400'">{{ item.request!.statusCode ?? '-' }}</span>
-        <span v-if="item.request!.statusCode !== null" class="text-[11px] text-gray-500 dark:text-gray-400 shrink-0 tabular-nums">{{ item.request!.duration }}ms</span>
-        <span class="text-[11px] text-gray-500 dark:text-gray-400 shrink-0 truncate max-w-[110px]" :title="item.request!.deviceName || item.request!.clientIp">{{ item.request!.deviceName || item.request!.clientIp }}</span>
+        >WS</span>
+        <span class="shrink-0" :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : ''" style="color: inherit">{{ item.request!.statusCode ?? '-' }}</span>
+        <span v-if="item.request!.statusCode !== null" class="dur shrink-0">{{ item.request!.duration }}ms</span>
       </div>
 
-      <!-- 请求行（list / group 模式共用，原样保留） -->
       <div
         v-else
-        class="scroller-item row-request"
-        :style="{ paddingLeft: `${item.depth * 20 + 8}px` }"
+        class="scroller-item req-row-ui row-request"
+        :style="{ paddingLeft: `${item.depth * 12 + 8}px` }"
         :class="{
           selected: selectedRequest?.id === item.request!.id,
-          'bg-blue-50 dark:bg-blue-900': item.request!.checked,
         }"
         @click="$emit('select', item.request!)"
         @contextmenu.prevent="handleContextMenu($event, item.request!)"
       >
-        <!-- 勾选框 -->
         <input
           type="checkbox"
           :checked="item.request!.checked"
           class="flex-shrink-0 cursor-pointer"
           @click.stop="$emit('toggle-check', item.request!)"
         />
-
-        <!-- 请求信息 -->
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="text-xs font-medium" :class="methodClass(item.request!.method)">{{ item.request!.method }}</span>
-            <span class="text-xs text-gray-700 dark:text-gray-300 truncate">{{ item.request!.path }}</span>
-            <!-- GraphQL operation name 标签 -->
-            <span
-              v-if="item.request!.isGraphQL && item.request!.graphQLOperationName"
-              class="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
-              :class="graphQLOperationClass(item.request!.graphQLOperationType)"
-            >
-              {{ item.request!.graphQLOperationName }}
-            </span>
-
-            <!-- WebSocket 标识 -->
-            <span
-              v-if="item.request!.isWebSocket"
-              class="text-[10px] px-1.5 py-0.5 rounded-full shrink-0 bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
-              title="WebSocket 连接"
-            >
-              🔌 WS
-            </span>
-          </div>
-          <div class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
-            <span class="text-gray-500 dark:text-gray-400 shrink-0 font-mono tabular-nums">{{ formatTime(item.request!.capturedAt) }}</span>
-            <span :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : 'text-gray-400'">{{ item.request!.statusCode ?? '-' }}</span>
-            <span v-if="item.request!.statusCode !== null">{{ item.request!.duration }}ms</span>
-            <span class="truncate">{{ item.request!.deviceName || item.request!.clientIp }}</span>
-            <span v-if="item.depth === 0" class="text-gray-600 dark:text-gray-400 truncate max-w-[160px]">{{ formatHostWithProtocol(item.request!.host, item.request!.url) }}</span>
-          </div>
+        <span class="shrink-0" :class="methodClass(item.request!.method)">{{ item.request!.method }}</span>
+        <div class="pathline">
+          <div class="path">{{ item.request!.path }}</div>
+          <div class="host">{{ formatHostWithProtocol(item.request!.host, item.request!.url) }}</div>
         </div>
+        <span
+          v-if="item.request!.isGraphQL && item.request!.graphQLOperationName"
+          class="badge shrink-0"
+        >{{ item.request!.graphQLOperationName }}</span>
+        <span v-if="item.request!.isWebSocket" class="method-ws shrink-0">WS</span>
+        <span class="shrink-0" :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : ''">{{ item.request!.statusCode ?? '-' }}</span>
+        <span v-if="item.request!.statusCode !== null" class="dur shrink-0">{{ item.request!.duration }}ms</span>
+        <span class="req-time shrink-0">{{ formatTime(item.request!.capturedAt) }}</span>
       </div>
     </RecycleScroller>
 
     <!-- 空状态（displayRows 为空时显示） -->
     <div
       v-if="displayRows.length === 0"
-      class="flex-1 flex items-center justify-center h-full text-gray-600 dark:text-gray-400 text-sm"
+      class="flex-1 flex items-center justify-center h-full"
+      style="color:var(--text-3);font-size:13px"
     >
       <div class="text-center">
-        <div class="text-3xl mb-2">📡</div>
         <div v-if="searchQuery.trim() && filteredRequests.length > 0 && displayRows.length === 0">
           未找到匹配的请求
         </div>
@@ -356,13 +312,8 @@ function methodClass(method: string): string {
     DELETE: 'method-delete',
     PATCH: 'method-patch',
   }
-  return classes[method] || 'badge bg-gray-100 text-gray-700'
-}
-
-/** 叶子是否为错误请求（4xx/5xx） */
-function isLeafError(item: FlatTreeNode): boolean {
-  const code = item.request?.statusCode
-  return code !== null && code !== undefined && code >= 400
+  if (method === 'WS' || method === 'WEBSOCKET') return 'method-ws'
+  return classes[method] || 'badge'
 }
 
 /** 搜索命中段高亮判定：查询词命中末段标签 */
@@ -374,19 +325,20 @@ function isSegmentHighlighted(item: FlatTreeNode): boolean {
 
 function graphQLOperationClass(type?: string): string {
   const classes: Record<string, string> = {
-    query: 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300',
-    mutation: 'bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300',
-    subscription: 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300',
+    query: 'badge-accent',
+    mutation: 'badge-warn',
+    subscription: 'badge-info',
   }
-  return classes[type || ''] || 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+  return classes[type || ''] || ''
 }
 
 function statusClass(code: number | null): string {
-  if (!code) return 'text-gray-600'
-  if (code >= 200 && code < 300) return 'text-green-700'
-  if (code >= 300 && code < 400) return 'text-yellow-700'
-  if (code >= 400) return 'text-red-700'
-  return 'text-gray-600'
+  if (!code) return ''
+  if (code >= 200 && code < 300) return 'st-2'
+  if (code >= 300 && code < 400) return 'st-3'
+  if (code >= 400 && code < 500) return 'st-4'
+  if (code >= 500) return 'st-5'
+  return ''
 }
 
 /**
@@ -432,7 +384,10 @@ function formatTime(iso: string | null | undefined): string {
    因此不走 sizeField 缓存路径（后者在 itemSize=null 时真机首帧可能白屏，历史教训）。
    仅调整高度，不改变任何文本、箭头、徽章、菜单等行为。 */
 .scroller-item {
-  height: var(--row-h, 40px);
-  min-height: var(--row-h, 40px);
+  height: var(--row-h, 36px);
+  min-height: var(--row-h, 36px);
+}
+.tree-row-ui.scroller-item {
+  border-bottom: 0;
 }
 </style>

@@ -49,10 +49,10 @@
 
           <div class="rule-actions">
             <button class="btn-icon small" @click="handleEdit(rule)" title="编辑">
-              ✏️
+              编辑
             </button>
             <button class="btn-icon small" @click="handleDelete(rule.id)" title="删除">
-              🗑️
+              删除
             </button>
           </div>
         </div>
@@ -384,7 +384,7 @@ input:checked + .toggle-slider:before {
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text);
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .rule-arrow {
@@ -395,7 +395,7 @@ input:checked + .toggle-slider:before {
 
 .rule-ip {
   font-size: 14px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--color-primary);
 }
 
@@ -455,7 +455,7 @@ input:checked + .toggle-slider:before {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 14px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   transition: border-color 0.15s;
 }
 

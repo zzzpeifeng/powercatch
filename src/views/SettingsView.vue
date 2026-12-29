@@ -70,9 +70,9 @@ interface ThemeOption {
   icon: string
 }
 const themeOptions: ThemeOption[] = [
-  { value: 'light', label: '浅色主题', icon: '☀️' },
-  { value: 'dark', label: '深色主题', icon: '🌙' },
-  { value: 'auto', label: '跟随系统', icon: '🖥️' },
+  { value: 'light', label: '浅色主题', icon: '' },
+  { value: 'dark', label: '深色主题', icon: '' },
+  { value: 'system', label: '跟随系统', icon: '' },
 ]
 
 // 切换主题（立即生效）
@@ -151,7 +151,7 @@ onMounted(async () => {
   localSettings.value.localIp = settingsStore.localIp
   localSettings.value.caCertGenerated = settingsStore.caCertGenerated
 
-  // ⚠️ 关键：重新从磁盘检查 CA 证书是否真的存在
+  //  关键：重新从磁盘检查 CA 证书是否真的存在
   // 数据库里的 caCertGenerated 可能过期（证书已生成但 DB 标志位未更新）
   await settingsStore.loadCAStatus()
   localSettings.value.caCertGenerated = settingsStore.caCertGenerated
@@ -190,7 +190,7 @@ async function handleSave() {
   savedStatus.value = 'saving'
   
   try {
-    // ⚠️ 关键：先将 localSettings 同步到 settingsStore
+    //  关键：先将 localSettings 同步到 settingsStore
     settingsStore.apiUrl = localSettings.value.apiUrl
     settingsStore.apiKey = localSettings.value.apiKey
     settingsStore.modelName = localSettings.value.modelName
@@ -398,13 +398,13 @@ function prevStep() {
         :class="['tab-item', { active: activeTab === 'settings' }]"
         @click="activeTab = 'settings'"
       >
-        ⚙ 基本设置
+        基本设置
       </div>
       <div
         :class="['tab-item', { active: activeTab === 'certificate' }]"
         @click="activeTab = 'certificate'"
       >
-        🔒 证书安装
+        证书安装
       </div>
     </div>
 
@@ -463,7 +463,7 @@ function prevStep() {
             </div>
 
             <p class="text-xs text-gray-400 mt-1.5">
-              ⚠️ 首次开启需要输入系统密码
+               首次开启需要输入系统密码
             </p>
           </div>
         </div>
@@ -561,8 +561,8 @@ function prevStep() {
             </div>
           </div>
 
-          <p class="text-xs text-gray-400 mt-2">
-            💡 延迟立即生效；预设会覆盖手动延迟值。离线模式将直接中断匹配域名的请求。
+          <p class="text-xs mt-2" style="color:var(--text-3)">
+            延迟立即生效；预设会覆盖手动延迟值。离线模式将直接中断匹配域名的请求。
           </p>
         </div>
 
@@ -662,8 +662,6 @@ function prevStep() {
                   class="w-2 h-2 rounded-full bg-[var(--color-primary)]"
                 ></span>
               </span>
-              <!-- 图标 -->
-              <span class="text-base w-5 text-center">{{ option.icon }}</span>
               <!-- 标签 -->
               <span class="text-xs font-medium text-[var(--color-text)]">{{ option.label }}</span>
             </label>
@@ -755,15 +753,15 @@ function prevStep() {
               <button
                 :class="['px-3 py-1.5 text-xs rounded-md font-medium transition-colors', certDevice === 'ios' ? 'bg-[var(--color-primary)] text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600']"
                 @click="certDevice = 'ios'"
-              >📱 iOS / iPad</button>
+              >iOS / iPad</button>
               <button
                 :class="['px-3 py-1.5 text-xs rounded-md font-medium transition-colors', certDevice === 'android' ? 'bg-[var(--color-primary)] text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600']"
                 @click="certDevice = 'android'"
-              >🤖 Android</button>
+              >Android</button>
               <button
                 :class="['px-3 py-1.5 text-xs rounded-md font-medium transition-colors', certDevice === 'desktop' ? 'bg-[var(--color-primary)] text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600']"
                 @click="certDevice = 'desktop'"
-              >💻 电脑端</button>
+              >电脑端</button>
             </div>
 
             <!-- iOS 指引 -->
@@ -786,11 +784,11 @@ function prevStep() {
                 </ol>
               </div>
               <div class="p-3 rounded-md bg-yellow-50 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200 text-xs">
-                ⚠️ iOS 安装后必须手动开启证书信任，否则 HTTPS 请求会失败！
+                 iOS 安装后必须手动开启证书信任，否则 HTTPS 请求会失败！
               </div>
               <!-- 证书下载二维码 -->
               <div class="card p-3 flex flex-col items-center">
-                <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">📱 手机扫描下方二维码，直接访问证书下载页：</p>
+                <p class="text-xs text-gray-600 dark:text-gray-400 mb-2"> 手机扫描下方二维码，直接访问证书下载页：</p>
                 <div v-if="certQrCode" class="p-2 bg-white rounded-md">
                   <img :src="certQrCode" alt="证书下载二维码" class="w-[160px] h-[160px]" />
                 </div>
@@ -820,10 +818,10 @@ function prevStep() {
                 </ol>
               </div>
               <div class="p-3 rounded-md bg-yellow-50 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200 text-xs">
-                ⚠️ 部分 Android 应用（如微信）会忽略用户证书，需要 root 后才能抓包！
+                 部分 Android 应用（如微信）会忽略用户证书，需要 root 后才能抓包！
               </div>
               <div class="card p-3 flex flex-col items-center">
-                <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">🤖 手机扫描下方二维码，直接访问证书下载页：</p>
+                <p class="text-xs text-gray-600 dark:text-gray-400 mb-2"> 手机扫描下方二维码，直接访问证书下载页：</p>
                 <div v-if="certQrCode" class="p-2 bg-white rounded-md">
                   <img :src="certQrCode" alt="证书下载二维码" class="w-[160px] h-[160px]" />
                 </div>
@@ -920,9 +918,9 @@ function prevStep() {
             一切准备就绪，现在可以开始抓包了！
           </p>
           <div class="flex flex-col gap-1 text-sm text-green-700 dark:text-green-400">
-            <p>✅ CA 证书已生成</p>
-            <p>✅ CA 证书已安装</p>
-            <p>✅ 代理已配置</p>
+            <p>CA 证书已生成</p>
+            <p>CA 证书已安装</p>
+            <p>代理已配置</p>
           </div>
           <p class="text-sm text-gray-600 dark:text-gray-400 mt-4">
             现在可以切换到"抓包列表"标签页，开始抓包！

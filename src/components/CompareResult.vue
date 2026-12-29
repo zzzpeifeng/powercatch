@@ -1,14 +1,14 @@
 <template>
-  <div class="h-full flex flex-col border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-    <!-- 标题栏（保留原有能力：标题、deviceA vs deviceB、分析中...、导出、关闭） -->
+  <div class="h-full min-h-0 flex flex-col overflow-hidden" style="background:var(--surface);border-left:0">
     <div
-      class="flex items-center justify-between px-4 py-2 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0"
+      class="flex items-center justify-between px-3 shrink-0"
+      style="min-height:34px;border-bottom:1px solid var(--line);background:var(--surface-2)"
     >
-      <div class="flex items-center gap-2">
-        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">AI 对比结果</span>
+      <div class="flex items-center gap-2 min-w-0">
+        <span style="font-size:13px;font-weight:600;color:var(--text)">AI 对比结果</span>
         <!-- AI 对比模板快速切换（从工具栏移入，标题旁） -->
         <select
-          class="h-7 text-xs rounded-md border border-gray-200 dark:border-gray-600/50 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2"
+          class="select"
           :value="settingsStore.selectedTemplateId"
           @change="settingsStore.selectTemplate(($event.target as HTMLSelectElement).value)"
           title="切换 AI 对比模板"
@@ -17,12 +17,12 @@
             {{ t.name }}{{ t.builtin ? '' : ' *' }}
           </option>
         </select>
-        <span v-if="compareResult" class="text-xs text-gray-400 dark:text-gray-500">
+        <span v-if="compareResult" class="badge">
           {{ compareResult.deviceA.name }} vs {{ compareResult.deviceB.name }}
         </span>
         <span
           v-if="effectiveIgnoreCount"
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+          class="badge cursor-pointer"
           title="当前生效的对比忽略规则（内置智能忽略 + 手动规则），点击前往设置页管理"
           @click="goToIgnoreRulesSettings"
         >忽略 {{ effectiveIgnoreCount }} 项</span>
@@ -33,22 +33,24 @@
         >智能忽略分析中...</span>
         <span
           v-if="compareResult?.degraded"
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs"
+          class="badge badge-warn bg-amber-100 text-amber-700"
           title="AI 调用失败，已回退为结构化差异概览，点击「对比」可重试获取完整分析。"
-        >⚠ 降级结果</span>
+        >降级结果</span>
         <span v-else-if="loadingStates.comparing" class="text-xs text-gray-400 dark:text-gray-500 animate-pulse">
           分析中...
         </span>
       </div>
       <div class="flex items-center gap-2">
         <button
-          class="btn-ghost flex items-center justify-center w-6 h-6 rounded text-xs"
+          class="btn btn-icon"
           :title="minimized ? '展开' : '最小化'"
           @click="toggleMinimize"
-        ><span class="leading-none">{{ minimized ? '▢' : '—' }}</span></button>
+        >
+          <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+        </button>
         <button
           v-if="compareResult"
-          class="btn-ghost btn-sm text-xs"
+          class="btn btn-ghost"
           @click="$emit('export-result')"
           :disabled="loadingStates.exporting"
         >
@@ -57,10 +59,11 @@
         </button>
         <button
           v-if="compareResult || loadingStates.comparing"
-          class="btn-ghost btn-sm text-xs"
+          class="btn btn-icon"
+          title="关闭"
           @click="$emit('close')"
         >
-          ✕
+          <svg class="ico ico-14" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
     </div>
@@ -120,7 +123,7 @@
     </div>
 
     <!-- 内容区（始终存在，无结果时显示占位） -->
-    <div class="flex-1 overflow-auto p-4">
+    <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4">
       <!-- ====== Tab 1: AI 分析（原有 Markdown 渲染） ====== -->
       <template v-if="activeTab === 'ai'">
         <!-- 加载中 -->
@@ -134,9 +137,8 @@
 
         <!-- 无结果占位 -->
         <div v-else class="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500 gap-2 select-none">
-          <span class="text-2xl">🤖</span>
           <span class="text-sm">勾选两个请求后点击"对比"按钮</span>
-          <span class="text-xs text-gray-300 dark:text-gray-600">AI 将自动分析差异并生成对比报告</span>
+          <span class="text-xs" style="color:var(--text-3)">AI 将自动分析差异并生成对比报告</span>
         </div>
       </template>
 
@@ -144,7 +146,6 @@
       <template v-else-if="activeTab === 'diff'">
         <!-- 无结构化差异数据 -->
         <div v-if="!displayDiff" class="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500 gap-2 select-none">
-          <span class="text-2xl">🔍</span>
           <span class="text-sm">暂无结构化差异数据</span>
         </div>
 
@@ -155,7 +156,7 @@
             class="flex items-center gap-2 px-3 py-1.5 rounded bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs"
           >
             <span>已加入忽略规则：<code class="font-mono">{{ lastIgnored }}</code>（AI 分析需重新对比生效）</span>
-            <button class="ml-auto text-amber-600 dark:text-amber-400 hover:underline shrink-0" @click="lastIgnored = ''">✕</button>
+            <button class="btn btn-ghost ml-auto shrink-0" @click="lastIgnored = ''">关闭</button>
           </div>
 
           <!-- 概览：same / different 列表 -->
@@ -255,8 +256,9 @@
               >
                 <span class="flex-1"><span class="font-bold">{{ deltaSign(d.type) }}</span> {{ d.path }}: {{ formatDeltaValue(d) }}</span>
                 <button
+                  v-if="!isWholeArrayElement(d.path)"
                   class="opacity-0 group-hover:opacity-100 shrink-0 text-[11px] px-1.5 py-0.5 rounded border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-opacity"
-                  title="加入忽略规则"
+                  :title="String(d.path).includes('[') ? '忽略所有同名字段（对全部接口生效）' : '加入忽略规则'"
                   @click="onIgnoreBodyPath(d.path)"
                 >忽略</button>
               </div>
@@ -282,7 +284,6 @@
       <template v-else-if="activeTab === 'raw'">
         <!-- 无请求数据占位 -->
         <div v-if="!requestA || !requestB" class="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500 gap-2 select-none">
-          <span class="text-2xl">📋</span>
           <span class="text-sm">勾选两个请求后点击"对比"按钮</span>
         </div>
 
@@ -373,7 +374,7 @@ import {
   buildIgnoreRuleFromDiffEntry,
 } from '../services/diff-engine'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   compareResult: CompareResult | null
   streamingText: string
   loadingStates: LoadingStates
@@ -382,7 +383,10 @@ const props = defineProps<{
   diffResult: DiffResult | null
   /** 初始是否最小化（默认最小化，仅留标题栏）；测试可传 false 展开 */
   defaultMinimized?: boolean
-}>()
+}>(), {
+  // 未传入时必须是 true。可选布尔值在 Vue 里缺省会被当成 false，不能靠 ?? 补默认值
+  defaultMinimized: true,
+})
 
 const emit = defineEmits<{
   (e: 'export-result'): void
@@ -399,6 +403,14 @@ function toggleMinimize(): void {
   minimized.value = !minimized.value
   emit('minimize-change', minimized.value)
 }
+
+/** 供分割线拖动调用：收起时拖动先展开，高度才跟随比例 */
+function expand(): void {
+  minimized.value = false
+  emit('minimize-change', false)
+}
+
+defineExpose({ expand })
 
 /** 设置 store：AI 对比模板快速切换（从工具栏移入标题栏） */
 const settingsStore = useSettingsStore()
@@ -494,6 +506,11 @@ async function onIgnoreHeader(key: string): Promise<void> {
   await settingsStore.setCompareIgnoreRules(next)
   recomputeDisplayDiff()
   lastIgnored.value = rule
+}
+
+/** 整行新增/删除没有字段叶子，忽略会误伤数组名 */
+function isWholeArrayElement(path: string): boolean {
+  return /\[[^\]]+\]$/.test(path)
 }
 
 /** 将某 JSON body 路径加入忽略规则并重算 */

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-accent="blue" data-accent-default="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PowerCatch 重设计 · 设置</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="mockup.css" />
+</head>
+<body>
+  <div class="review-bar">
+    <a class="back" href="index.html">← 评审目录</a>
+    <span class="brand">设置</span>
+    <span class="muted">基本设置 / 证书安装</span>
+    <span class="spacer"></span>
+    <div class="seg">
+      <button type="button" data-set-theme="light">浅色</button>
+      <button type="button" data-set-theme="dark">深色</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="window">
+      <header class="titlebar">
+        <div class="traffic"><i class="c"></i><i class="m"></i><i class="x"></i></div>
+        <span class="app-name">PowerCatch</span>
+        <span class="route">设置</span>
+        <div class="tb-actions">
+          <button class="btn btn-ghost" type="button">命令 <span class="kbd">⌘K</span></button>
+          <button class="btn btn-secondary" type="button">返回抓包</button>
+        </div>
+      </header>
+      <div class="tabs" style="background:var(--surface)">
+        <button class="tab is-on" type="button" data-tab-group="set" data-tab="basic">基本设置</button>
+        <button class="tab" type="button" data-tab-group="set" data-tab="cert">证书安装</button>
+      </div>
+      <div class="page">
+        <div class="page-inner" data-panel-group="set" data-panel="basic">
+          <div class="card">
+            <h3>代理配置</h3>
+            <div class="form-row"><label>代理端口</label><input class="input" value="8888" style="width:120px" /></div>
+            <div class="form-row"><label>本机代理</label>
+              <span class="badge badge-ok">已开启 · 127.0.0.1:8888</span>
+              <button class="btn btn-secondary" type="button">关闭本机代理</button>
+            </div>
+            <p class="hint">活跃网卡：Wi-Fi。首次开启需要输入系统密码。</p>
+          </div>
+          <div class="card">
+            <h3>域名过滤</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <span class="chip"><b>*.shop.example</b></span>
+              <span class="chip"><b>api.shop.example</b></span>
+              <input class="input" placeholder="输入域名后回车添加" style="flex:1;min-width:180px" />
+            </div>
+          </div>
+          <div class="card">
+            <h3>网络节流（带宽限流）</h3>
+            <div class="form-row"><label>启用</label><span class="badge">已关闭</span></div>
+            <div class="form-row"><label>预设场景</label>
+              <select class="select" style="flex:1">
+                <option>关闭（无限制）</option>
+                <option>3G 网络（慢）</option>
+                <option>4G 网络</option>
+                <option>5G 网络（快）</option>
+                <option>极慢（2s+）</option>
+                <option>离线模式（503）</option>
+                <option>自定义</option>
+              </select>
+            </div>
+            <div class="form-row"><label>请求延迟(ms)</label><input class="input" value="0" style="width:120px" /></div>
+            <div class="form-row"><label>响应延迟(ms)</label><input class="input" value="0" style="width:120px" /></div>
+            <p class="hint">延迟立即生效；预设会覆盖手动延迟值。离线模式将直接中断匹配域名的请求。</p>
+          </div>
+          <div class="card">
+            <h3>AI 配置</h3>
+            <div class="form-row"><label>API 地址</label><input class="input" value="https://api.openai.com/v1" style="flex:1" /></div>
+            <div class="form-row"><label>API Key</label><input class="input" type="password" value="sk-xxxxxxxx" style="flex:1" /><button class="btn btn-secondary" type="button">显示</button></div>
+            <div class="form-row"><label>模型名称</label><input class="input" value="gpt-4" style="flex:1" /></div>
+            <div class="form-row"><label></label><button class="btn btn-secondary" type="button">测试连接</button></div>
+            <label class="hint" style="display:block;margin:8px 0 6px">AI 对比 Prompt 模板</label>
+            <textarea class="textarea" rows="4" style="width:100%">对比两端请求的业务字段差异，忽略时间戳与追踪头，给出可执行结论。</textarea>
+          </div>
+          <div class="card">
+            <h3>对比忽略规则</h3>
+            <p class="hint">每行一条。含 “.” 视为 JSON 路径，否则视为 Header 或 Query 名。</p>
+            <textarea class="textarea mono" rows="5" style="width:100%;margin-top:8px">X-Request-Id
+Authorization
+Date
+data.timestamp
+data.traceId</textarea>
+            <p class="hint">已配置 5 条规则</p>
+          </div>
+          <div class="card">
+            <h3>显示设置</h3>
+            <label class="form-row" style="margin:0 0 6px"><input type="radio" name="theme" /> 浅色主题</label>
+            <label class="form-row" style="margin:0 0 6px"><input type="radio" name="theme" /> 深色主题</label>
+            <label class="form-row" style="margin:0"><input type="radio" name="theme" checked /> 跟随系统</label>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-primary" type="button">保存设置</button>
+            <button class="btn btn-secondary" type="button">导出数据</button>
+            <button class="btn btn-secondary btn-danger" type="button">清除数据</button>
+            <span class="badge badge-ok">已保存</span>
+          </div>
+        </div>
+
+        <div class="page-inner" data-panel-group="set" data-panel="cert" hidden>
+          <div class="card">
+            <h3>证书安装</h3>
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <span class="badge badge-accent">1 生成证书</span>
+              <span class="badge">2 安装证书</span>
+              <span class="badge">3 配置代理</span>
+              <span class="badge">4 开始抓包</span>
+            </div>
+            <p style="font-size:13px;color:var(--text-2);margin-bottom:12px">首先需要生成 CA 根证书，用于 HTTPS 请求的拦截和解密。</p>
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <button class="btn btn-secondary" type="button">iOS</button>
+              <button class="btn btn-secondary" type="button">Android</button>
+              <button class="btn btn-secondary" type="button">桌面</button>
+            </div>
+            <button class="btn btn-primary" type="button">生成 CA 证书</button>
+            <p class="hint">本机 IP 192.168.1.8 · 证书服务端口 8889 · 下载页 http://192.168.1.8:8889/cert</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="font-caption">UI：-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif · Mono："SF Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace</p>
+  </div>
+  <script src="mockup.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-accent="blue" data-accent-default="blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PowerCatch 重设计 · AI 分析结果</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="mockup.css" />
+</head>
+<body>
+  <div class="review-bar">
+    <a class="back" href="index.html">← 评审目录</a>
+    <span class="brand">AI 分析结果</span>
+    <span class="muted">代码分析 · POST /api/v1/order</span>
+    <span class="spacer"></span>
+    <div class="seg">
+      <button type="button" data-set-theme="light">浅色</button>
+      <button type="button" data-set-theme="dark">深色</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="window">
+      <header class="titlebar">
+        <div class="traffic"><i class="c"></i><i class="m"></i><i class="x"></i></div>
+        <span class="app-name">PowerCatch</span>
+        <span class="route">AI 代码分析</span>
+        <div class="tb-actions">
+          <button class="btn btn-ghost" type="button">命令 <span class="kbd">⌘K</span></button>
+        </div>
+      </header>
+      <div class="diff-toolbar">
+        <button class="btn btn-secondary" type="button">返回</button>
+        <strong style="font-size:14px">AI 分析结果</strong>
+        <span class="spacer" style="flex:1"></span>
+        <span class="mono" style="font-size:12px;color:var(--text-2)">shop-order-service</span>
+        <span class="badge badge-ok">完成</span>
+      </div>
+      <div class="ai-page">
+        <div class="ai-inner">
+          <div class="card">
+            <h3>分析完成</h3>
+            <p style="font-size:13px;color:var(--text-2)">Handler: createOrder · 场景数: 4</p>
+            <p class="hint">Handler 文件</p>
+            <p class="mono" style="font-size:12px;margin-top:4px">internal/order/handler/create_order.go</p>
+            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+              <span class="badge badge-ok">成功路径: 1</span>
+              <span class="badge badge-warn">参数校验: 1</span>
+              <span class="badge badge-err">库存不足: 1</span>
+              <span class="badge">优惠券失效: 1</span>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+              <button class="btn btn-secondary" type="button">清理临时仓库</button>
+              <button class="btn btn-primary" type="button">重新分析</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>场景链路分析</h3>
+            <table class="table">
+              <thead>
+                <tr><th>场景</th><th>类型</th><th>期望状态</th><th>关键断言</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>正常下单</td><td>success</td><td class="st-2">201</td><td class="mono">data.orderId 非空，payable=12800</td></tr>
+                <tr><td>缺少 skuId</td><td>validation</td><td class="st-4">400</td><td class="mono">code=INVALID_ARGUMENT</td></tr>
+                <tr><td>库存不足</td><td>business</td><td class="st-4">409</td><td class="mono">code=STOCK_NOT_ENOUGH</td></tr>
+                <tr><td>优惠券过期</td><td>business</td><td class="st-2">201</td><td class="mono">payable 回退原价，couponDiscount=0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3>正常下单 · curl 与断言</h3>
+            <p class="hint">期望 201</p>
+            <pre class="json">curl -X POST 'https://api.shop.example/api/v1/order' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer $TOKEN' \
+  -d '{"skuId":"sku_8821","qty":1,"couponId":"cpn_newyear"}'</pre>
+            <pre class="json">assert resp.status_code == 201
+assert resp.json()["data"]["payable"] == 12800</pre>
+          </div>
+          <div class="card">
+            <h3>分析报告</h3>
+            <p style="font-size:13px;line-height:20px">createOrder 在校验 sku 后锁定库存，再核销优惠券并写入订单。优惠券过期时服务端不会失败，而是静默取消折扣——这与 Pixel 端 payable=11900 的抓包结果一致，建议把过期券改为显式错误码，避免对账差额。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="font-caption">UI：-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif · Mono："SF Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace</p>
+  </div>
+  <script src="mockup.js"></script>
+</body>
+</html>

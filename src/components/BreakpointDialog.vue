@@ -5,7 +5,6 @@
         <!-- 头部 -->
         <div class="breakpoint-header">
           <div class="header-info">
-            <span class="header-icon">⏸</span>
             <span class="header-title">断点拦截</span>
             <span class="header-badge" v-if="pendingCount > 1">
               {{ currentIndex + 1 }} / {{ pendingCount }}
@@ -502,7 +501,7 @@ function handleOverlayClick() {
 }
 
 .info-value.url {
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--accent-color, #4a9eff);
 }
 
@@ -562,7 +561,7 @@ function handleOverlayClick() {
   color: white;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   margin-left: 8px;
 }
 
@@ -575,7 +574,7 @@ function handleOverlayClick() {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 14px;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .field-input:focus,
@@ -599,7 +598,7 @@ function handleOverlayClick() {
   color: var(--text-secondary, #888);
   padding: 10px 12px;
   font-size: 13px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   border-right: 1px solid var(--border-color, #444);
 }
 
@@ -622,7 +621,7 @@ function handleOverlayClick() {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 13px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   resize: vertical;
   min-height: 100px;
 }
