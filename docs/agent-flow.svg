@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" width="1200" height="880" role="img" aria-labelledby="title desc">
+  <title id="title">PowerCatch Agent 运行流程</title>
+  <desc id="desc">Agent 一轮对话：组装上下文、打码、模型推理、工具循环和确认门，最后输出 Markdown 回复。</desc>
+  <defs>
+    <linearGradient id="pageBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FBF7FF"/>
+      <stop offset="48%" stop-color="#F5F8FF"/>
+      <stop offset="100%" stop-color="#F2FBFC"/>
+    </linearGradient>
+    <linearGradient id="aiBar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F472B6"/>
+      <stop offset="36%" stop-color="#A78BFA"/>
+      <stop offset="68%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="modelCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF1F7"/>
+      <stop offset="52%" stop-color="#F6F3FF"/>
+      <stop offset="100%" stop-color="#EAFBFE"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-16%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1C1C1F" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#64748B"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#15803D"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#D97706"/>
+    </marker>
+    <marker id="arrViolet" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="880" rx="28" fill="url(#pageBg)"/>
+  <rect x="36" y="28" width="10" height="48" rx="5" fill="url(#aiBar)"/>
+  <text x="60" y="50" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1C1C1F">PowerCatch Agent 运行流程</text>
+  <text x="60" y="74" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="14" fill="#5C5C64">一轮对话从打码上下文开始，模型决定直接回复，还是进入工具循环。重放和克隆都会先停在确认门。</text>
+
+  <!-- pipeline -->
+  <g filter="url(#soft)">
+    <rect x="40" y="108" width="248" height="86" rx="18" fill="#FFFFFF"/>
+    <rect x="40" y="108" width="248" height="8" rx="4" fill="#2563EB"/>
+    <text x="60" y="146" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#1D4ED8">1  组装上下文</text>
+    <text x="60" y="170" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#475569">系统提示、引用、当前抓包列表</text>
+  </g>
+  <path d="M288 151 H324" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <g filter="url(#soft)">
+    <rect x="328" y="108" width="248" height="86" rx="18" fill="#FFFFFF"/>
+    <rect x="328" y="108" width="248" height="8" rx="4" fill="#7C3AED"/>
+    <text x="348" y="146" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#6D28D9">2  密钥打码</text>
+    <text x="348" y="170" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#475569">Header、Cookie、Token 换成 ***</text>
+  </g>
+  <path d="M576 151 H612" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <g filter="url(#soft)">
+    <rect x="616" y="108" width="248" height="86" rx="18" fill="url(#modelCard)"/>
+    <rect x="616" y="108" width="248" height="8" rx="4" fill="url(#aiBar)"/>
+    <text x="636" y="146" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#9D174D">3  模型推理</text>
+    <text x="636" y="170" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#475569">流式生成回复，或发起工具调用</text>
+  </g>
+  <path d="M864 151 H900" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <g filter="url(#soft)">
+    <rect x="904" y="108" width="256" height="86" rx="18" fill="#FFFFFF"/>
+    <rect x="904" y="108" width="256" height="8" rx="4" fill="#0891B2"/>
+    <text x="924" y="146" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#0E7490">4  流式输出</text>
+    <text x="924" y="170" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#475569">对话栏边生成边展示</text>
+  </g>
+
+  <!-- split -->
+  <path d="M1032 194 V228" stroke="#94A3B8" stroke-width="2.2"/>
+  <path d="M1032 228 H360" stroke="#15803D" stroke-width="2.2" marker-end="url(#arrGreen)"/>
+  <path d="M1032 228 V262" stroke="#2563EB" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+  <rect x="560" y="210" width="44" height="22" rx="11" fill="#DCFCE7"/>
+  <text x="582" y="226" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#166534">文本</text>
+  <rect x="1046" y="214" width="44" height="22" rx="11" fill="#DBEAFE"/>
+  <text x="1068" y="230" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="12" font-weight="700" fill="#1D4ED8">工具</text>
+
+  <g filter="url(#soft)">
+    <rect x="40" y="200" width="300" height="72" rx="18" fill="#ECFDF3"/>
+    <text x="190" y="230" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#166534">Markdown 回复</text>
+    <text x="190" y="252" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#3F6212">本轮结束，等待下一问</text>
+  </g>
+
+  <!-- tool panel -->
+  <rect x="40" y="292" width="1120" height="500" rx="22" fill="#FFFFFF" fill-opacity="0.78" stroke="#E2E8F0"/>
+  <rect x="40" y="292" width="10" height="500" rx="5" fill="#2563EB"/>
+  <text x="68" y="326" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#1E3A8A">工具循环</text>
+  <text x="156" y="326" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#64748B">单轮最多 16 次。工具结果打码后回到模型推理。</text>
+
+  <g filter="url(#soft)">
+    <rect x="68" y="350" width="252" height="176" rx="18" fill="#EFF6FF"/>
+    <circle cx="96" cy="380" r="15" fill="#2563EB"/>
+    <text x="96" y="385" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">A</text>
+    <text x="120" y="385" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#1D4ED8">检索抓包</text>
+    <text x="88" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1E3A8A">list_requests</text>
+    <text x="88" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1E3A8A">get_request</text>
+    <text x="88" y="462" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1E3A8A">compute_diff</text>
+    <text x="88" y="498" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#1D4ED8">读当前列表或对话快照</text>
+  </g>
+
+  <g filter="url(#soft)">
+    <rect x="340" y="350" width="252" height="176" rx="18" fill="#FFFBEB"/>
+    <circle cx="368" cy="380" r="15" fill="#D97706"/>
+    <text x="368" y="385" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">B</text>
+    <text x="392" y="385" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#B45309">提议重放</text>
+    <text x="360" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#92400E">propose_replay</text>
+    <text x="360" y="444" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#78350F">模型只能提议，不能直接发</text>
+    <text x="360" y="466" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#78350F">WebSocket 不能重放</text>
+    <text x="360" y="498" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#B45309">确认后写回并标记 AI 重放</text>
+  </g>
+
+  <g filter="url(#soft)">
+    <rect x="612" y="350" width="252" height="176" rx="18" fill="#F5F3FF"/>
+    <circle cx="640" cy="380" r="15" fill="#7C3AED"/>
+    <text x="640" y="385" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">C</text>
+    <text x="664" y="385" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#6D28D9">克隆仓库</text>
+    <text x="632" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#5B21B6">clone_repo</text>
+    <text x="632" y="444" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#5B21B6">用户明确要求看代码后才可用</text>
+    <text x="632" y="466" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#5B21B6">先核对仓库地址和分支</text>
+    <text x="632" y="498" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#6D28D9">确认后才克隆或更新</text>
+  </g>
+
+  <g filter="url(#soft)">
+    <rect x="884" y="350" width="252" height="176" rx="18" fill="#ECFEFF"/>
+    <circle cx="912" cy="380" r="15" fill="#0891B2"/>
+    <text x="912" y="385" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">D</text>
+    <text x="936" y="385" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="16" font-weight="700" fill="#0E7490">阅读代码</text>
+    <text x="904" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#155E75">locate_route</text>
+    <text x="904" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#155E75">read_file / search_code</text>
+    <text x="904" y="462" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#155E75">list_directory</text>
+    <text x="904" y="498" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#0E7490">仓库克隆完成后才能读取</text>
+  </g>
+
+  <path d="M466 526 V556" stroke="#D97706" stroke-width="2.2" marker-end="url(#arrAmber)"/>
+  <path d="M738 526 V556" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arrViolet)"/>
+
+  <g filter="url(#soft)">
+    <rect x="340" y="560" width="252" height="78" rx="18" fill="#FFF7ED"/>
+    <text x="466" y="592" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="15" font-weight="700" fill="#9A3412">确认门 · 重放</text>
+    <text x="466" y="616" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#9A6700">拒绝则把结果交回模型</text>
+  </g>
+  <g filter="url(#soft)">
+    <rect x="612" y="560" width="252" height="78" rx="18" fill="#FAF5FF"/>
+    <text x="738" y="592" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="15" font-weight="700" fill="#6D28D9">确认门 · 克隆</text>
+    <text x="738" y="616" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#6D28D9">拒绝则停止读取仓库</text>
+  </g>
+
+  <!-- return rail -->
+  <path d="M194 526 V700" stroke="#93C5FD" stroke-width="2"/>
+  <path d="M466 638 V700" stroke="#93C5FD" stroke-width="2"/>
+  <path d="M738 638 V700" stroke="#93C5FD" stroke-width="2"/>
+  <path d="M1010 526 V700" stroke="#93C5FD" stroke-width="2"/>
+  <path d="M194 700 H1010" stroke="#2563EB" stroke-width="2.4"/>
+  <path d="M1010 700 H1172 V248 H820 V194" fill="none" stroke="#2563EB" stroke-width="2.6" marker-end="url(#arrBlue)"/>
+  <rect x="470" y="716" width="268" height="34" rx="17" fill="#DBEAFE"/>
+  <text x="604" y="738" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" font-weight="700" fill="#1D4ED8">工具结果回到模型推理</text>
+
+  <!-- legend -->
+  <g font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="13" fill="#475569">
+    <rect x="40" y="828" width="14" height="14" rx="4" fill="#2563EB"/>
+    <text x="62" y="840">上下文 / 抓包</text>
+    <rect x="176" y="828" width="14" height="14" rx="4" fill="#7C3AED"/>
+    <text x="198" y="840">打码 / 仓库</text>
+    <rect x="300" y="828" width="14" height="14" rx="4" fill="url(#aiBar)"/>
+    <text x="322" y="840">模型推理</text>
+    <rect x="412" y="828" width="14" height="14" rx="4" fill="#D97706"/>
+    <text x="434" y="840">确认门</text>
+    <rect x="506" y="828" width="14" height="14" rx="4" fill="#16A34A"/>
+    <text x="528" y="840">本轮回复</text>
+    <text x="620" y="840">点停止会中断当前流式输出，已经生成的内容会保留。</text>
+  </g>
+</svg>
