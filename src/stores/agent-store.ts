@@ -41,6 +41,8 @@ export const useAgentStore = defineStore('agent', () => {
   const current = ref<AgentConversation>(emptyConversation())
   const history = ref<AgentHistoryItem[]>([])
   const streamingText = ref('')
+  const streamingThinking = ref('')
+  const streamingTools = ref<string[]>([])
   const running = ref(false)
   const error = ref('')
   const showHistory = ref(false)
@@ -54,6 +56,7 @@ export const useAgentStore = defineStore('agent', () => {
   const inputFocusNonce = ref(0)
   const pendingHistorySwitch = ref<null | (() => Promise<void>)>(null)
   let activeTurn: Promise<unknown> | null = null
+  let acceptStream = false
 
   const canSend = computed(() => Boolean(settingsStore.apiKey) && !running.value && !current.value.pendingConfirm)
 
@@ -192,6 +195,8 @@ export const useAgentStore = defineStore('agent', () => {
     if (!archived) return false
     current.value = emptyConversation()
     streamingText.value = ''
+    streamingThinking.value = ''
+    streamingTools.value = []
     error.value = ''
     await persistCurrent()
     await refreshHistory()
@@ -263,7 +268,7 @@ export const useAgentStore = defineStore('agent', () => {
     }
 
     running.value = true
-    streamingText.value = ''
+    beginStream()
     const turn = (async () => {
       const result = await ipc.agent.send({
         conversation: JSON.parse(JSON.stringify(current.value)),
@@ -272,7 +277,7 @@ export const useAgentStore = defineStore('agent', () => {
       })
       running.value = false
       if (result.conversation) current.value = result.conversation
-      streamingText.value = ''
+      resetStream()
       if (!result.success) error.value = result.error || '发送失败'
       await persistCurrent()
     })()
@@ -290,6 +295,7 @@ export const useAgentStore = defineStore('agent', () => {
 
     if (pending.kind === 'clone') {
       running.value = true
+      beginStream()
       const turn = (async () => {
         const result = await ipc.agent.resume({
           conversation: JSON.parse(JSON.stringify(current.value)),
@@ -298,7 +304,7 @@ export const useAgentStore = defineStore('agent', () => {
         })
         running.value = false
         if (result.conversation) current.value = result.conversation
-        streamingText.value = ''
+        resetStream()
         await persistCurrent()
       })()
       activeTurn = turn
@@ -314,6 +320,7 @@ export const useAgentStore = defineStore('agent', () => {
     if (!proposal) return
 
     running.value = true
+    beginStream()
     const turn = (async () => {
       let replayResult
       try {
@@ -371,7 +378,7 @@ export const useAgentStore = defineStore('agent', () => {
       })
       running.value = false
       if (result.conversation) current.value = result.conversation
-      streamingText.value = ''
+      resetStream()
       if (!result.success) error.value = result.error || '继续对话失败'
       await persistCurrent()
     })()
@@ -386,6 +393,7 @@ export const useAgentStore = defineStore('agent', () => {
   async function rejectPending(): Promise<void> {
     if (!current.value.pendingConfirm) return
     running.value = true
+    beginStream()
     const turn = (async () => {
       const result = await ipc.agent.resume({
         conversation: JSON.parse(JSON.stringify(current.value)),
@@ -394,7 +402,7 @@ export const useAgentStore = defineStore('agent', () => {
       })
       running.value = false
       if (result.conversation) current.value = result.conversation
-      streamingText.value = ''
+      resetStream()
       await persistCurrent()
     })()
     activeTurn = turn
@@ -417,8 +425,41 @@ export const useAgentStore = defineStore('agent', () => {
     await send(`请对比已勾选的两条请求：${requestStore.checkedRequests[0].id} 和 ${requestStore.checkedRequests[1].id}`)
   }
 
+  function beginStream(): void {
+    streamingText.value = ''
+    streamingThinking.value = ''
+    streamingTools.value = []
+    acceptStream = true
+  }
+
+  function resetStream(): void {
+    acceptStream = false
+    streamingText.value = ''
+    streamingThinking.value = ''
+    streamingTools.value = []
+  }
+
   function appendStreamChunk(chunk: string): void {
+    if (!acceptStream) return
     streamingText.value += chunk
+  }
+
+  function handleAgentEvent(event: { type?: string; delta?: string; name?: string }): void {
+    if (!acceptStream) return
+    if (event?.type === 'round') {
+      streamingText.value = ''
+      if (streamingThinking.value && !streamingThinking.value.endsWith('\n\n')) {
+        streamingThinking.value += '\n\n'
+      }
+      return
+    }
+    if (event?.type === 'thinking' && event.delta) {
+      streamingThinking.value += event.delta
+      return
+    }
+    if (event?.type === 'tool' && event.name) {
+      streamingTools.value = [...streamingTools.value, event.name]
+    }
   }
 
   return {
@@ -426,6 +467,8 @@ export const useAgentStore = defineStore('agent', () => {
     current,
     history,
     streamingText,
+    streamingThinking,
+    streamingTools,
     running,
     error,
     showHistory,
@@ -452,6 +495,7 @@ export const useAgentStore = defineStore('agent', () => {
     stop,
     compareChecked,
     appendStreamChunk,
+    handleAgentEvent,
     persistCurrent,
     refreshHistory,
   }

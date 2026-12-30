@@ -602,9 +602,12 @@ function prevStep() {
                 v-model="localSettings.modelName"
                 type="text"
                 class="input input-sm flex-1"
-                placeholder="gpt-4"
+                placeholder="deepseek-flash 或 gpt-4o"
               />
             </div>
+            <p class="text-xs" style="color:var(--text-3)">
+              Agent 使用 Responses API 思考模式。DeepSeek 可用 deepseek-flash 或 deepseek-v4-pro；旧的 deepseek-chat 会按 deepseek-flash 调用。
+            </p>
             <div class="flex items-center gap-3">
               <span class="w-24 shrink-0"></span>
               <button class="btn btn-secondary btn-sm" @click="handleTestConnection">

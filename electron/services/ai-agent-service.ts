@@ -1,6 +1,6 @@
 /**
  * PowerCatch AI Agent 运行时
- * 工具循环、打码上下文、确认暂停、仓库工具开关
+ * Responses API 思考循环、工具回传、打码上下文、确认暂停、仓库工具开关
  */
 import OpenAI from 'openai'
 import type { BrowserWindow } from 'electron'
@@ -34,6 +34,16 @@ type StreamSink = {
   chunk: (text: string) => void
   event: (payload: Record<string, unknown>) => void
 }
+
+type ResponseInputItem = Record<string, unknown>
+
+const LEGACY_DEEPSEEK_MODELS = new Set([
+  '',
+  'deepseek-chat',
+  'deepseek-reasoner',
+  'deepseek-v4-flash',
+  'deepseek-v4-flash-vision-exp',
+])
 
 let abortController: AbortController | null = null
 let running = false
@@ -263,6 +273,99 @@ function toolDefs(repoEnabled: boolean): OpenAI.Chat.Completions.ChatCompletionT
   return tools
 }
 
+function endpointHost(apiUrl: string): string {
+  try {
+    return new URL(apiUrl).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+export function isDeepSeekEndpoint(apiUrl: string): boolean {
+  return endpointHost(apiUrl).endsWith('deepseek.com')
+}
+
+export function agentBaseURL(apiUrl: string): string {
+  if (isDeepSeekEndpoint(apiUrl)) return 'https://api.deepseek.com'
+  return apiUrl || 'https://api.openai.com/v1'
+}
+
+export function resolveAgentModel(modelName: string, apiUrl: string): string {
+  const model = (modelName || '').trim()
+  if (isDeepSeekEndpoint(apiUrl) && LEGACY_DEEPSEEK_MODELS.has(model)) return 'deepseek-flash'
+  return model || (isDeepSeekEndpoint(apiUrl) ? 'deepseek-flash' : 'gpt-4o')
+}
+
+function supportsThinking(model: string, apiUrl: string): boolean {
+  if (isDeepSeekEndpoint(apiUrl)) return true
+  return /^(o[1-9]|gpt-5)|reasoner|deepseek-(flash|v4|reasoner)/i.test(model)
+}
+
+function responseTools(repoEnabled: boolean) {
+  return toolDefs(repoEnabled).map((tool) => ({
+    type: 'function' as const,
+    name: tool.function.name,
+    description: tool.function.description || '',
+    parameters: (tool.function.parameters || { type: 'object', properties: {} }) as Record<string, unknown>,
+    strict: false,
+  }))
+}
+
+function reasoningTextFromItem(item: any): string {
+  if (!item || typeof item !== 'object') return ''
+  if (typeof item.content === 'string') return item.content
+  if (Array.isArray(item.content)) {
+    const text = item.content.map((part: any) => part?.text || '').join('')
+    if (text) return text
+  }
+  if (Array.isArray(item.summary)) {
+    return item.summary.map((part: any) => part?.text || '').join('\n')
+  }
+  return ''
+}
+
+function messageTextFromItem(item: any): string {
+  if (!item) return ''
+  if (typeof item.content === 'string') return item.content
+  if (!Array.isArray(item.content)) return ''
+  return item.content
+    .filter((part: any) => part?.type === 'output_text' || part?.type === 'text' || typeof part?.text === 'string')
+    .map((part: any) => part.text || '')
+    .join('')
+}
+
+function reasoningInputItem(text: string, providerItem?: string): ResponseInputItem {
+  if (providerItem) {
+    try {
+      const parsed = JSON.parse(providerItem)
+      if (parsed && parsed.type === 'reasoning') {
+        const next = { ...parsed }
+        delete next.status
+        if (!reasoningTextFromItem(next) && text) {
+          next.content = [{ type: 'reasoning_text', text }]
+        }
+        return next
+      }
+    } catch {
+      // 旧记录没有可回传的原始推理项时，按正文重建
+    }
+  }
+  return {
+    type: 'reasoning',
+    content: [{ type: 'reasoning_text', text }],
+  }
+}
+
+function storedReasoningItem(item: any, text: string): string {
+  const next = item && typeof item === 'object' ? { ...item } : { type: 'reasoning' }
+  delete next.status
+  next.type = 'reasoning'
+  if (!reasoningTextFromItem(next) && text) {
+    next.content = [{ type: 'reasoning_text', text }]
+  }
+  return JSON.stringify(next)
+}
+
 function parseArgs(raw: string): any {
   try {
     return JSON.parse(raw || '{}')
@@ -447,10 +550,85 @@ export async function executeAgentTool(
   return { result: repoResult }
 }
 
+async function readResponseStream(
+  stream: AsyncIterable<any>,
+  sink: StreamSink,
+  signal: AbortSignal,
+): Promise<{ reasoning: string; content: string; output: any[] }> {
+  let reasoning = ''
+  let content = ''
+  const items: any[] = []
+  let completed: any = null
+
+  for await (const event of stream) {
+    if (signal.aborted) break
+    const type = String(event?.type || '')
+    const delta = typeof event?.delta === 'string' ? event.delta : ''
+
+    if (
+      delta
+      && (
+        type === 'response.reasoning_text.delta'
+        || type === 'response.reasoning.delta'
+        || type === 'response.reasoning_summary_text.delta'
+        || type === 'response.reasoning_summary.delta'
+      )
+    ) {
+      reasoning += delta
+      sink.event({ type: 'thinking', delta })
+      continue
+    }
+
+    if (type === 'response.output_text.delta' && delta) {
+      content += delta
+      sink.chunk(delta)
+      continue
+    }
+
+    if (type === 'response.output_item.done' && event.item) {
+      items.push(event.item)
+      continue
+    }
+
+    if (type === 'response.completed' || type === 'response.incomplete') {
+      completed = event.response
+      continue
+    }
+
+    if (type === 'response.failed') {
+      throw new Error(event.response?.error?.message || '模型响应失败')
+    }
+  }
+
+  const completedOutput = Array.isArray(completed?.output) ? completed.output : []
+  const output = completedOutput.length > 0 ? completedOutput : items
+  if (!reasoning) {
+    reasoning = output.filter((item) => item?.type === 'reasoning').map(reasoningTextFromItem).join('\n')
+    if (reasoning) sink.event({ type: 'thinking', delta: reasoning })
+  }
+  if (!content) {
+    content = output.filter((item) => item?.type === 'message').map(messageTextFromItem).join('')
+    if (content) sink.chunk(content)
+  }
+
+  return { reasoning, content, output }
+}
+
+function appendReasoningMessage(conversation: AgentConversation, text: string, item?: any): void {
+  if (!text.trim() && !item) return
+  conversation.messages.push({
+    id: makeId('think'),
+    role: 'reasoning',
+    content: text,
+    createdAt: nowIso(),
+    providerItem: storedReasoningItem(item, text),
+  })
+}
+
 async function runLoop(
   conversation: AgentConversation,
   requests: CaptureRequest[],
-  historyMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[],
+  packed: { instructions: string; input: ResponseInputItem[] },
   sink: StreamSink,
   mainWindow: BrowserWindow | null,
 ): Promise<AgentTurnResult> {
@@ -459,17 +637,26 @@ async function runLoop(
     return { success: false, status: 'error', conversation, error: '请先在设置页面配置 API Key' }
   }
 
+  const apiUrl = settings.apiUrl || 'https://api.openai.com/v1'
+  const model = resolveAgentModel(settings.modelName || '', apiUrl)
   const client = new OpenAI({
     apiKey: settings.apiKey,
-    baseURL: settings.apiUrl || 'https://api.openai.com/v1',
+    baseURL: agentBaseURL(apiUrl),
   })
 
-  const messages = historyMessages
+  const input = packed.input
   abortController = new AbortController()
   running = true
   let partialAssistant = ''
+  let partialReasoning = ''
 
-  const keepPartialAssistant = () => {
+  const keepPartial = () => {
+    if (partialReasoning.trim()) {
+      const last = conversation.messages[conversation.messages.length - 1]
+      if (!(last?.role === 'reasoning' && last.content === partialReasoning)) {
+        appendReasoningMessage(conversation, partialReasoning)
+      }
+    }
     if (!partialAssistant.trim()) return
     const last = conversation.messages[conversation.messages.length - 1]
     if (last?.role === 'assistant' && last.content === partialAssistant) return
@@ -485,93 +672,140 @@ async function runLoop(
   try {
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       if (abortController.signal.aborted) {
-        keepPartialAssistant()
+        keepPartial()
         return { success: true, status: 'stopped', conversation }
       }
 
-      const stream = await client.chat.completions.create({
-        model: settings.modelName || 'gpt-4o',
-        messages,
-        tools: toolDefs(conversation.repoToolsEnabled),
+      sink.event({ type: 'round', round: round + 1 })
+      const request: Record<string, unknown> = {
+        model,
+        instructions: packed.instructions,
+        input,
+        tools: responseTools(conversation.repoToolsEnabled),
         tool_choice: 'auto',
         stream: true,
-        signal: abortController.signal,
-      })
-
-      let content = ''
-      const toolCalls: Array<{ id: string; name: string; arguments: string }> = []
-
-      for await (const chunk of stream) {
-        const delta = chunk.choices[0]?.delta
-        if (delta?.content) {
-          content += delta.content
-          partialAssistant = content
-          sink.chunk(delta.content)
-        }
-        if (delta?.tool_calls) {
-          for (const call of delta.tool_calls) {
-            const index = call.index ?? 0
-            if (!toolCalls[index]) {
-              toolCalls[index] = { id: call.id || makeId('tool'), name: '', arguments: '' }
-            }
-            if (call.id) toolCalls[index].id = call.id
-            if (call.function?.name) toolCalls[index].name += call.function.name
-            if (call.function?.arguments) toolCalls[index].arguments += call.function.arguments
-          }
+      }
+      if (supportsThinking(model, apiUrl)) {
+        request.reasoning = { effort: 'high' }
+        if (!isDeepSeekEndpoint(apiUrl)) {
+          request.include = ['reasoning.encrypted_content']
+          request.store = false
         }
       }
 
+      const stream = await client.responses.create(request as any, { signal: abortController.signal })
+      const parsed = await readResponseStream(stream as AsyncIterable<any>, sink, abortController.signal)
+      partialReasoning = parsed.reasoning
+      partialAssistant = parsed.content
+
+      if (abortController.signal.aborted) {
+        keepPartial()
+        return { success: true, status: 'stopped', conversation }
+      }
+
+      const reasoningItem = parsed.output.find((item) => item?.type === 'reasoning')
+      if (parsed.reasoning.trim() || reasoningItem) {
+        appendReasoningMessage(conversation, parsed.reasoning, reasoningItem)
+        input.push(reasoningInputItem(parsed.reasoning, storedReasoningItem(reasoningItem, parsed.reasoning)))
+      }
+
+      const toolCalls = parsed.output
+        .filter((item) => item?.type === 'function_call' && item.name)
+        .map((item) => ({
+          id: String(item.call_id || item.id || makeId('tool')),
+          name: String(item.name),
+          arguments: typeof item.arguments === 'string' ? item.arguments : JSON.stringify(item.arguments || {}),
+        }))
+
       if (toolCalls.length === 0) {
-        if (content.trim()) {
+        if (parsed.content.trim()) {
           conversation.messages.push({
             id: makeId('msg'),
             role: 'assistant',
-            content,
+            content: parsed.content,
+            createdAt: nowIso(),
+          })
+        } else if (!parsed.reasoning.trim()) {
+          conversation.messages.push({
+            id: makeId('msg'),
+            role: 'assistant',
+            content: '这一轮没有得到可用回复，请再问一次。',
             createdAt: nowIso(),
           })
         }
         conversation.updatedAt = nowIso()
         conversation.pendingConfirm = null
         partialAssistant = ''
+        partialReasoning = ''
         return { success: true, status: 'done', conversation }
       }
+
+      if (parsed.content.trim()) {
+        conversation.messages.push({
+          id: makeId('msg'),
+          role: 'assistant',
+          content: parsed.content,
+          createdAt: nowIso(),
+          toolCalls,
+        })
+        input.push({ role: 'assistant', content: redactText(parsed.content) })
+      } else {
+        conversation.messages.push({
+          id: makeId('msg'),
+          role: 'assistant',
+          content: '',
+          createdAt: nowIso(),
+          toolCalls,
+        })
+      }
       partialAssistant = ''
+      partialReasoning = ''
 
-      messages.push({
-        role: 'assistant',
-        content: content || null,
-        tool_calls: toolCalls.map((call) => ({
-          id: call.id,
-          type: 'function' as const,
-          function: { name: call.name, arguments: call.arguments },
-        })),
-      })
+      for (const call of toolCalls) {
+        input.push({
+          type: 'function_call',
+          call_id: call.id,
+          name: call.name,
+          arguments: call.arguments,
+        })
+      }
 
+      let paused = false
       for (const call of toolCalls) {
         sink.event({ type: 'tool', name: call.name })
         let executed: { result: unknown; pause?: AgentConversation['pendingConfirm'] }
-        try {
-          executed = await executeAgentTool(call.name, parseArgs(call.arguments), conversation, requests, mainWindow)
-        } catch (error: any) {
-          executed = { result: { success: false, error: error?.message || '工具执行失败' } }
+        if (paused) {
+          executed = { result: { success: false, error: '等待用户确认，本轮后续工具未执行' } }
+        } else {
+          try {
+            executed = await executeAgentTool(call.name, parseArgs(call.arguments), conversation, requests, mainWindow)
+          } catch (error: any) {
+            executed = { result: { success: false, error: error?.message || '工具执行失败' } }
+          }
         }
-        messages.push({
-          role: 'tool',
-          tool_call_id: call.id,
-          content: JSON.stringify(executed.result),
+        const output = JSON.stringify(executed.result)
+        input.push({
+          type: 'function_call_output',
+          call_id: call.id,
+          output,
         })
         conversation.messages.push({
           id: makeId('tool'),
           role: 'tool',
-          content: `${call.name}: ${JSON.stringify(executed.result).slice(0, 500)}`,
+          content: output,
           createdAt: nowIso(),
           toolName: call.name,
+          toolCallId: call.id,
         })
         if (executed.pause) {
-          conversation.updatedAt = nowIso()
+          paused = true
           sink.event({ type: 'pending', pending: executed.pause })
-          return { success: true, status: 'paused', conversation }
         }
+      }
+
+      if (paused) {
+        conversation.updatedAt = nowIso()
+        return { success: true, status: 'paused', conversation }
       }
     }
 
@@ -585,44 +819,75 @@ async function runLoop(
     return { success: true, status: 'done', conversation }
   } catch (error: any) {
     if (abortController?.signal.aborted || error?.name === 'AbortError') {
-      keepPartialAssistant()
+      keepPartial()
       return { success: true, status: 'stopped', conversation }
     }
-    return { success: false, status: 'error', conversation, error: error?.message || 'Agent 调用失败' }
+    const message = error?.message || 'Agent 调用失败'
+    const hint = /404|not found|responses/i.test(message)
+      ? `${message}。Agent 需要支持 Responses API 的接口。`
+      : message
+    return { success: false, status: 'error', conversation, error: hint }
   } finally {
     running = false
   }
 }
 
-export function conversationToMessages(
+export function conversationToResponseInput(
   conversation: AgentConversation,
   requests: CaptureRequest[],
-): OpenAI.Chat.Completions.ChatCompletionMessageParam[] {
+): { instructions: string; input: ResponseInputItem[] } {
   const refs = conversation.references.map((ref) => {
     const live = requests.find((item) => item.id === ref.requestId)
     const request = live ?? ref.snapshot
     return summarizeRequest(request, live ? '当前列表' : '对话快照')
   })
 
-  const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-    { role: 'system', content: buildSystemPrompt(conversation) },
-    {
-      role: 'system',
-      content: `当前引用（已打码）：${JSON.stringify(refs)}\n当前列表请求数：${requests.length}`,
-    },
-  ]
+  const instructions = [
+    buildSystemPrompt(conversation),
+    '先思考再行动。需要事实时先调用工具，拿到结果后继续推理，再给出结论。',
+    `当前引用（已打码）：${JSON.stringify(refs)}\n当前列表请求数：${requests.length}`,
+  ].join('\n')
 
+  const input: ResponseInputItem[] = []
   for (const message of conversation.messages) {
-    if (message.role === 'user' || message.role === 'assistant') {
-      messages.push({ role: message.role, content: redactText(message.content) })
-    } else if (message.role === 'tool') {
-      messages.push({
-        role: 'user',
-        content: redactText(`工具 ${message.toolName || ''} 结果：${message.content}`),
-      })
+    if (message.role === 'user') {
+      input.push({ role: 'user', content: redactText(message.content) })
+      continue
+    }
+    if (message.role === 'reasoning') {
+      input.push(reasoningInputItem(message.content, message.providerItem))
+      continue
+    }
+    if (message.role === 'assistant') {
+      if (message.content.trim()) {
+        input.push({ role: 'assistant', content: redactText(message.content) })
+      }
+      for (const call of message.toolCalls || []) {
+        input.push({
+          type: 'function_call',
+          call_id: call.id,
+          name: call.name,
+          arguments: call.arguments,
+        })
+      }
+      continue
+    }
+    if (message.role === 'tool') {
+      if (message.toolCallId) {
+        input.push({
+          type: 'function_call_output',
+          call_id: message.toolCallId,
+          output: message.content,
+        })
+      } else {
+        input.push({
+          role: 'user',
+          content: redactText(`工具 ${message.toolName || ''} 结果：${message.content}`),
+        })
+      }
     }
   }
-  return messages
+  return { instructions, input }
 }
 
 export function isAgentRunning(): boolean {
@@ -655,8 +920,8 @@ export async function sendAgentTurn(
   if (!conversation.title || conversation.title === '新对话') {
     conversation.title = userText.slice(0, 24) || '新对话'
   }
-  const messages = conversationToMessages(conversation, requests)
-  return runLoop(conversation, requests, messages, sink, mainWindow)
+  const packed = conversationToResponseInput(conversation, requests)
+  return runLoop(conversation, requests, packed, sink, mainWindow)
 }
 
 export async function resumeAgentTurn(
@@ -716,8 +981,8 @@ export async function resumeAgentTurn(
   }
 
   try {
-    const messages = conversationToMessages(conversation, payload.requests)
-    return await runLoop(conversation, payload.requests, messages, sink, mainWindow)
+    const packed = conversationToResponseInput(conversation, payload.requests)
+    return await runLoop(conversation, payload.requests, packed, sink, mainWindow)
   } catch (error: any) {
     return { success: false, status: 'error', conversation, error: error?.message || '继续对话失败' }
   }

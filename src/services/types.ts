@@ -1513,7 +1513,13 @@ export const THROTTLE_PRESETS: Record<string, Partial<ThrottleConfig>> = {
 
 // ===== AI Agent =====
 
-export type AgentMessageRole = 'user' | 'assistant' | 'system' | 'tool'
+export type AgentMessageRole = 'user' | 'assistant' | 'system' | 'tool' | 'reasoning'
+
+export interface AgentToolCall {
+  id: string
+  name: string
+  arguments: string
+}
 
 export interface AgentMessage {
   id: string
@@ -1521,6 +1527,9 @@ export interface AgentMessage {
   content: string
   createdAt: string
   toolName?: string
+  toolCallId?: string
+  toolCalls?: AgentToolCall[]
+  providerItem?: string
 }
 
 export interface AgentReference {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentConversation, CaptureRequest } from '../../../src/services/types'
 import {
-  conversationToMessages,
+  conversationToResponseInput,
   createEmptyConversation,
   executeAgentTool,
+  resolveAgentModel,
 } from '../ai-agent-service'
 
 function makeRequest(overrides: Partial<CaptureRequest> = {}): CaptureRequest {
@@ -114,12 +115,59 @@ describe('AI Agent runtime', () => {
       }],
     })
 
-    const messages = conversationToMessages(conversation, [])
-    const packed = JSON.stringify(messages)
+    const packedInput = conversationToResponseInput(conversation, [])
+    const packed = JSON.stringify(packedInput)
     expect(packed).toContain('对话快照')
     expect(packed).not.toContain('secret-token')
     expect(packed).not.toContain('Bearer secret-token')
     expect(packed).toContain('***')
+  })
+
+  it('passes reasoning and tool results back as Responses input items', () => {
+    const conversation = makeConversation({
+      messages: [
+        { id: 'u1', role: 'user', content: '看这条请求', createdAt: new Date().toISOString() },
+        {
+          id: 'r1',
+          role: 'reasoning',
+          content: '先读取请求再判断',
+          createdAt: new Date().toISOString(),
+          providerItem: JSON.stringify({
+            type: 'reasoning',
+            content: [{ type: 'reasoning_text', text: '先读取请求再判断' }],
+          }),
+        },
+        {
+          id: 'a1',
+          role: 'assistant',
+          content: '',
+          createdAt: new Date().toISOString(),
+          toolCalls: [{ id: 'call-1', name: 'get_request', arguments: '{"id":"req-1"}' }],
+        },
+        {
+          id: 't1',
+          role: 'tool',
+          content: '{"id":"req-1"}',
+          createdAt: new Date().toISOString(),
+          toolName: 'get_request',
+          toolCallId: 'call-1',
+        },
+      ],
+    })
+
+    const packed = conversationToResponseInput(conversation, [])
+    expect(packed.input).toEqual(expect.arrayContaining([
+      { role: 'user', content: '看这条请求' },
+      { type: 'reasoning', content: [{ type: 'reasoning_text', text: '先读取请求再判断' }] },
+      { type: 'function_call', call_id: 'call-1', name: 'get_request', arguments: '{"id":"req-1"}' },
+      { type: 'function_call_output', call_id: 'call-1', output: '{"id":"req-1"}' },
+    ]))
+  })
+
+  it('maps legacy DeepSeek chat models to the Responses thinking model', () => {
+    expect(resolveAgentModel('deepseek-chat', 'https://api.deepseek.com/v1')).toBe('deepseek-flash')
+    expect(resolveAgentModel('deepseek-v4-pro', 'https://api.deepseek.com')).toBe('deepseek-v4-pro')
+    expect(resolveAgentModel('gpt-4o', 'https://api.openai.com/v1')).toBe('gpt-4o')
   })
 
   it('get_request returns redacted copies for the model', async () => {

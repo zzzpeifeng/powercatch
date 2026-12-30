@@ -60,7 +60,7 @@
 
     <div ref="messageBox" class="agent-messages">
       <div v-if="!settingsStore.apiKey" class="empty-hint">请先在设置页面配置 API Key，然后才能发送。</div>
-      <div v-else-if="agentStore.current.messages.length === 0 && !agentStore.streamingText" class="empty-hint">
+      <div v-else-if="agentStore.current.messages.length === 0 && !agentStore.streamingText && !agentStore.streamingThinking" class="empty-hint">
         可以直接提问。选中请求会把报文加入引用。
       </div>
       <div
@@ -69,17 +69,33 @@
         class="msg"
         :class="message.role"
       >
-        <div class="msg-role">
+        <div v-if="message.role === 'user' || message.role === 'assistant'" class="msg-role">
           <AiSparkIcon v-if="message.role === 'assistant'" :size="12" />
           {{ roleLabel(message.role) }}
         </div>
         <div v-if="message.role === 'user'" class="msg-bubble user-bubble">{{ displayContent(message.content) }}</div>
+        <details v-else-if="message.role === 'reasoning'" class="think-block">
+          <summary>思考</summary>
+          <pre>{{ displayContent(message.content) }}</pre>
+        </details>
+        <div v-else-if="message.role === 'tool'" class="tool-step">
+          调用 {{ message.toolName || '工具' }}
+        </div>
         <div
           v-else
           class="msg-bubble assistant-bubble md-content"
           v-html="renderAssistant(message.content)"
           @click="onMarkdownClick"
         />
+      </div>
+      <div v-if="agentStore.streamingThinking" class="msg reasoning">
+        <details class="think-block" open>
+          <summary>思考中</summary>
+          <pre>{{ displayContent(agentStore.streamingThinking) }}</pre>
+        </details>
+      </div>
+      <div v-for="(toolName, index) in agentStore.streamingTools" :key="`${toolName}-${index}`" class="msg tool">
+        <div class="tool-step">调用 {{ toolName }}</div>
       </div>
       <div v-if="agentStore.streamingText" class="msg assistant">
         <div class="msg-role">
@@ -176,7 +192,12 @@ const editProposal = reactive<AgentReplayProposal>({
 const headersText = ref('{}')
 
 const pendingReplay = computed(() => agentStore.current.pendingConfirm?.kind === 'replay')
-const visibleMessages = computed(() => agentStore.current.messages.filter((item) => item.role !== 'tool'))
+const visibleMessages = computed(() => agentStore.current.messages.filter((item) => {
+  if (item.role === 'system') return false
+  if (item.role === 'assistant' && !item.content.trim()) return false
+  if (item.role === 'reasoning' && !item.content.trim()) return false
+  return true
+}))
 
 const nextHost = computed(() => extractHost(editProposal.url))
 
@@ -282,7 +303,7 @@ watch(() => agentStore.inputFocusNonce, async () => {
 })
 
 watch(
-  () => [agentStore.current.messages.length, agentStore.streamingText],
+  () => [agentStore.current.messages.length, agentStore.streamingText, agentStore.streamingThinking, agentStore.streamingTools.length],
   async () => {
     await nextTick()
     if (messageBox.value) messageBox.value.scrollTop = messageBox.value.scrollHeight
@@ -292,6 +313,8 @@ watch(
 function roleLabel(role: string): string {
   if (role === 'user') return '我'
   if (role === 'assistant') return 'Agent'
+  if (role === 'reasoning') return '思考'
+  if (role === 'tool') return '工具'
   return role
 }
 
@@ -357,7 +380,7 @@ let offEvent: (() => void) | null = null
 onMounted(async () => {
   await agentStore.loadState()
   offChunk = ipc.agent.onStreamChunk((chunk) => agentStore.appendStreamChunk(chunk))
-  offEvent = ipc.agent.onEvent(() => {})
+  offEvent = ipc.agent.onEvent((event) => agentStore.handleAgentEvent(event))
 })
 
 onUnmounted(() => {
@@ -432,6 +455,31 @@ onUnmounted(() => {
   border: 1px solid var(--line);
   border-radius: 4px 14px 14px 14px;
   background: var(--surface-2);
+}
+.think-block {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  padding: 6px 8px;
+}
+.think-block summary {
+  cursor: pointer;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.think-block pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-2, var(--text-3));
+  font-size: 12px;
+  line-height: 1.5;
+  font-family: inherit;
+}
+.tool-step {
+  font-size: 12px;
+  color: var(--text-3);
 }
 .assistant-bubble :deep(p:last-child),
 .assistant-bubble :deep(ul:last-child),
