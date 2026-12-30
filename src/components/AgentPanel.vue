@@ -143,18 +143,40 @@
     <div v-if="agentStore.error" class="agent-error">{{ agentStore.error }}</div>
 
     <footer class="agent-input">
-      <textarea
-        ref="inputRef"
-        v-model="draft"
-        class="field area"
-        rows="3"
-        :disabled="!settingsStore.apiKey"
-        placeholder="询问当前抓包数据，或明确说看代码"
-        @keydown.enter.exact.prevent="submit"
-      />
-      <div class="input-actions">
-        <button v-if="agentStore.running" type="button" class="btn btn-secondary btn-sm" @click="agentStore.stop()">停止</button>
-        <button type="button" class="btn btn-ai btn-sm" :disabled="!agentStore.canSend || !draft.trim()" @click="submit">发送</button>
+      <div class="composer" :class="{ 'is-disabled': !settingsStore.apiKey }">
+        <textarea
+          ref="inputRef"
+          v-model="draft"
+          class="composer-input"
+          rows="1"
+          :disabled="!settingsStore.apiKey"
+          placeholder="询问当前抓包数据，或明确说看代码"
+          @keydown.enter.exact.prevent="submit"
+          @input="resizeComposer"
+        />
+        <div class="composer-bar">
+          <button
+            v-if="agentStore.running"
+            type="button"
+            class="composer-action"
+            aria-label="停止"
+            @click="agentStore.stop()"
+          >
+            <span class="stop-mark" />
+          </button>
+          <button
+            v-else
+            type="button"
+            class="composer-action"
+            aria-label="发送"
+            :disabled="!agentStore.canSend || !draft.trim()"
+            @click="submit"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 12.5V3.8M4.7 6.8 8 3.5l3.3 3.3" />
+            </svg>
+          </button>
+        </div>
       </div>
     </footer>
   </aside>
@@ -300,7 +322,20 @@ watch(showSecrets, (open) => {
 watch(() => agentStore.inputFocusNonce, async () => {
   await nextTick()
   inputRef.value?.focus()
+  resizeComposer()
 })
+
+watch(draft, async () => {
+  await nextTick()
+  resizeComposer()
+})
+
+function resizeComposer(): void {
+  const el = inputRef.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, 140)}px`
+}
 
 watch(
   () => [agentStore.current.messages.length, agentStore.streamingText, agentStore.streamingThinking, agentStore.streamingTools.length],
@@ -398,15 +433,94 @@ onUnmounted(() => {
   min-width: 0;
   background: var(--surface);
 }
-.agent-header, .history-toolbar, .ref-head, .input-actions, .confirm-actions {
+.agent-header, .history-toolbar, .ref-head, .confirm-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.agent-header, .agent-history, .compare-bar, .ref-bar, .repo-form, .confirm-card, .agent-input, .agent-error {
+.agent-header, .agent-history, .compare-bar, .ref-bar, .repo-form, .confirm-card, .agent-error {
   padding: 8px 10px;
   border-bottom: 1px solid var(--line);
+}
+.agent-input {
+  padding: 8px 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+.composer.is-disabled {
+  background: var(--surface-2);
+}
+.composer-input {
+  width: 100%;
+  min-height: 24px;
+  max-height: 140px;
+  padding: 2px 4px 0 0;
+  border: 0;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.composer-input::placeholder { color: var(--text-3); }
+.composer-input:disabled { color: var(--text-3); }
+.composer-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.composer-action {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f472b6 0%, #a78bfa 34%, #60a5fa 68%, #22d3ee 100%);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(96, 165, 250, 0.28);
+  cursor: pointer;
+}
+.composer-action svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.composer-action:hover {
+  background: linear-gradient(135deg, #fb7ec0 0%, #b79cff 34%, #7ab4fb 68%, #4ae0f0 100%);
+}
+.composer-action:disabled {
+  background: var(--surface-3);
+  color: var(--text-3);
+  box-shadow: none;
+  cursor: default;
+}
+.stop-mark {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
 }
 .agent-title {
   display: inline-flex;
