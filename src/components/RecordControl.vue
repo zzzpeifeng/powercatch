@@ -29,23 +29,6 @@
       节流 · {{ throttleEnabled ? '开' : '关' }}
     </button>
     <button
-      class="btn btn-primary"
-      type="button"
-      :disabled="!canCompare || loadingStates.comparing"
-      @click="$emit('compare')"
-    >
-      <span v-if="loadingStates.comparing" class="spinner" style="width:12px;height:12px"></span>
-      {{ loadingStates.comparing ? '对比中...' : 'AI 对比' }}
-    </button>
-    <button
-      class="btn btn-secondary"
-      type="button"
-      :disabled="!compareResult || loadingStates.exporting"
-      @click="$emit('export-result')"
-    >
-      导出
-    </button>
-    <button
       class="btn btn-ghost btn-danger"
       type="button"
       :disabled="totalCount === 0"
@@ -57,15 +40,13 @@
 </template>
 
 <script setup lang="ts">
-import type { CompareResult, LoadingStates } from '../services/types'
+import type { LoadingStates } from '../services/types'
 
 defineProps<{
   isRecording: boolean
   totalCount: number
   filteredCount: number
   checkedCount: number
-  canCompare: boolean
-  compareResult: CompareResult | null
   loadingStates: LoadingStates
   domainFilters: string[]
   throttleEnabled: boolean
@@ -73,8 +54,6 @@ defineProps<{
 
 defineEmits<{
   (e: 'toggle-record'): void
-  (e: 'compare'): void
-  (e: 'export-result'): void
   (e: 'clear'): void
   (e: 'open-throttle'): void
 }>()

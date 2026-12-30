@@ -26,6 +26,14 @@ import { generateQRCode } from './qr-generator'
 import { getCurrentWifiInfo, getCurrentWifiInfoWithSudo, getWifiSsidWithAppleScript } from './wifi-info'
 import { AIAnalyzeService, ProgressCallback } from './services/ai-analyze-service'
 import { pushSSEEvent, pushProgress, pushLog, pushDone, pushError, getSSEPort, getBufferedLogs } from './sse-manager'
+import {
+  sendAgentTurn,
+  resumeAgentTurn,
+  stopAgent,
+  createEmptyConversation,
+} from './services/ai-agent-service'
+import { decodeReplayResponseBody } from './services/decode-replay-body'
+import type { AgentConversation, AgentResumePayload, CaptureRequest as AgentCaptureRequest } from '../src/services/types'
 
 /** 全局 AIAnalyzeService 引用（用于分析控制和退出清理） */
 let aiAnalyzeServiceRef: AIAnalyzeService | null = null
@@ -236,13 +244,13 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
           res.on('end', () => {
             const duration = Date.now() - startTime
-            const body = Buffer.concat(chunks).toString('utf-8')
+            const decoded = decodeReplayResponseBody(Buffer.concat(chunks), res.headers as Record<string, unknown>)
 
             resolve({
               success: true,
               statusCode: res.statusCode,
-              responseHeaders: res.headers as any,
-              responseBody: body,
+              responseHeaders: decoded.headers as any,
+              responseBody: decoded.body,
               duration,
             })
           })
@@ -551,9 +559,13 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   })
 
   // ===== 会话管理 =====
-  ipcMain.handle(IPC_CHANNELS.SESSION_SAVE, (_event, session: any) => {
+  ipcMain.handle(IPC_CHANNELS.SESSION_SAVE, (_event, payload: any) => {
     try {
-      const id = sqlite.saveSession(session)
+      const session = payload?.session ?? payload
+      const requests = Array.isArray(payload?.requests) ? payload.requests : []
+      const id = requests.length > 0
+        ? sqlite.saveSessionWithRequests(session, requests)
+        : sqlite.saveSession(session)
       return { success: true, id }
     } catch (error: any) {
       return { success: false, error: error.message }
@@ -1410,4 +1422,121 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       console.error('[IPC] Failed to clean expired cookies:', error)
     }
   }, 24 * 60 * 60 * 1000)
+
+  const emitAgent = (channel: string, payload: unknown) => {
+    if (!mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(channel, payload)
+    }
+  }
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_LOAD_STATE, () => {
+    try {
+      let current = sqlite.getCurrentAgentConversation()
+      if (!current) {
+        current = createEmptyConversation()
+        sqlite.saveAgentConversation(current, true)
+      }
+      return {
+        success: true,
+        current,
+        history: sqlite.listAgentHistory(),
+        historyCount: sqlite.countAgentHistory(),
+      }
+    } catch (error: any) {
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_GET_CONVERSATION, (_event, id: string) => {
+    try {
+      const conversation = sqlite.getAgentConversation(id)
+      if (!conversation) return { success: false, error: '对话不存在' }
+      return { success: true, conversation }
+    } catch (error: any) {
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_SAVE_CONVERSATION, (_event, payload: { conversation: AgentConversation; isCurrent: boolean }) => {
+    try {
+      sqlite.saveAgentConversation(payload.conversation, payload.isCurrent)
+      if (payload.isCurrent) sqlite.markAgentConversationCurrent(payload.conversation.id)
+      return { success: true }
+    } catch (error: any) {
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_LIST_HISTORY, () => {
+    try {
+      return {
+        success: true,
+        history: sqlite.listAgentHistory(),
+        historyCount: sqlite.countAgentHistory(),
+        oldestId: sqlite.getOldestAgentHistoryId(),
+      }
+    } catch (error: any) {
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_DELETE_HISTORY, (_event, id: string) => {
+    try {
+      sqlite.deleteAgentConversation(id)
+      return { success: true, history: sqlite.listAgentHistory() }
+    } catch (error: any) {
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_CLEAR_HISTORY, () => {
+    try {
+      sqlite.clearAgentHistory()
+      return { success: true }
+    } catch (error: any) {
+      return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_SEND, async (_event, payload: { conversation: AgentConversation; requests: AgentCaptureRequest[]; userText: string }) => {
+    try {
+      const result = await sendAgentTurn(
+        payload.conversation,
+        payload.requests,
+        payload.userText,
+        {
+          chunk: (text) => emitAgent(IPC_CHANNELS.AGENT_STREAM_CHUNK, text),
+          event: (event) => emitAgent(IPC_CHANNELS.AGENT_EVENT, event),
+        },
+        mainWindow,
+      )
+      sqlite.saveAgentConversation(result.conversation, true)
+      return result
+    } catch (error: any) {
+      return { success: false, status: 'error', conversation: payload.conversation, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_RESUME, async (_event, payload: AgentResumePayload) => {
+    try {
+      const result = await resumeAgentTurn(
+        payload,
+        {
+          chunk: (text) => emitAgent(IPC_CHANNELS.AGENT_STREAM_CHUNK, text),
+          event: (event) => emitAgent(IPC_CHANNELS.AGENT_EVENT, event),
+        },
+        mainWindow,
+      )
+      sqlite.saveAgentConversation(result.conversation, true)
+      return result
+    } catch (error: any) {
+      console.error('[IPC][AGENT_RESUME]', error)
+      return { success: false, status: 'error', conversation: payload.conversation, error: error.message }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.AGENT_STOP, () => {
+    stopAgent()
+    return { success: true }
+  })
 }

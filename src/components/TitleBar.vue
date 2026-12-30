@@ -15,16 +15,17 @@
         返回抓包
       </button>
       <button
-        class="btn btn-icon"
+        class="btn btn-secondary btn-settings"
         type="button"
         title="设置"
         :class="{ 'is-on': route.path === '/settings' }"
         @click="router.push('/settings')"
       >
-        <svg class="ico" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" />
+        <svg class="ico ico-14" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15.2A3.2 3.2 0 1 0 12 8.8a3.2 3.2 0 0 0 0 6.4z" />
+          <path d="M19.4 13.1a7.6 7.6 0 0 0 .05-2.2l2.05-1.45-1.95-3.38-2.42.78a7.4 7.4 0 0 0-1.9-1.1L14.8 3h-5.6l-.43 2.75a7.4 7.4 0 0 0-1.9 1.1l-2.42-.78-1.95 3.38 2.05 1.45a7.6 7.6 0 0 0 .05 2.2L2.55 14.55l1.95 3.38 2.42-.78a7.4 7.4 0 0 0 1.9 1.1L9.2 21h5.6l.43-2.75a7.4 7.4 0 0 0 1.9-1.1l2.42.78 1.95-3.38-2.05-1.45z" />
         </svg>
+        设置
       </button>
     </div>
   </header>
@@ -38,9 +39,6 @@ const route = useRoute()
 
 const titleMap: Record<string, string> = {
   '/': 'PowerCatch',
-  '/ai-analysis': 'AI 代码分析',
-  '/ai-analysis/progress': 'AI 分析进度',
-  '/ai-analysis/result': 'AI 分析结果',
   '/settings': '设置',
   '/ssl-errors': 'SSL 错误',
   '/diff': 'Diff 视图',

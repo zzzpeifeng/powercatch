@@ -67,6 +67,8 @@ export interface CaptureRequest {
   webSocketConnection?: WebSocketConnection
   /** WebSocket 消息列表（如果是 WS 请求） */
   webSocketMessages?: WebSocketMessage[]
+  /** 是否为 Agent 确认后重放写回的记录 */
+  isAiReplay?: boolean
 }
 
 /** 响应更新数据（通过独立 channel 推送，仅包含响应相关字段） */
@@ -104,6 +106,8 @@ export interface DbRequest {
   device_name: string | null
   captured_at: string
   is_recorded: number
+  session_id?: number | null
+  is_ai_replay?: number | null
 }
 
 /** 对比记录 */
@@ -759,6 +763,19 @@ export const IPC_CHANNELS = {
 
   // 请求重放
   REQUEST_REPLAY: 'request:replay',
+
+  // AI Agent 对话
+  AGENT_LOAD_STATE: 'agent:load-state',
+  AGENT_GET_CONVERSATION: 'agent:get-conversation',
+  AGENT_SAVE_CONVERSATION: 'agent:save-conversation',
+  AGENT_LIST_HISTORY: 'agent:list-history',
+  AGENT_DELETE_HISTORY: 'agent:delete-history',
+  AGENT_CLEAR_HISTORY: 'agent:clear-history',
+  AGENT_SEND: 'agent:send',
+  AGENT_RESUME: 'agent:resume',
+  AGENT_STOP: 'agent:stop',
+  AGENT_STREAM_CHUNK: 'agent:stream-chunk',
+  AGENT_EVENT: 'agent:event',
 
   // ===== WebSocket 抓包 =====
   WEBSOCKET_MESSAGE_ADDED: 'websocket:message-added',
@@ -1493,3 +1510,80 @@ export const THROTTLE_PRESETS: Record<string, Partial<ThrottleConfig>> = {
 }
 
 // ===== 带宽限流类型导出结束 =====
+
+// ===== AI Agent =====
+
+export type AgentMessageRole = 'user' | 'assistant' | 'system' | 'tool'
+
+export interface AgentMessage {
+  id: string
+  role: AgentMessageRole
+  content: string
+  createdAt: string
+  toolName?: string
+}
+
+export interface AgentReference {
+  requestId: string
+  inList: boolean
+  snapshot: CaptureRequest
+}
+
+export interface AgentReplayProposal {
+  id: string
+  method: HttpMethod
+  url: string
+  requestHeaders: HttpHeaders
+  requestBody: string
+  originalRequestId?: string
+  originalUrl?: string
+  reason?: string
+}
+
+export interface AgentPendingConfirm {
+  kind: 'replay' | 'clone'
+  proposal?: AgentReplayProposal
+  repoUrl?: string
+  branch?: string
+}
+
+export interface AgentConversation {
+  id: string
+  title: string
+  messages: AgentMessage[]
+  references: AgentReference[]
+  pendingConfirm: AgentPendingConfirm | null
+  repoToolsEnabled: boolean
+  cloneConfirmed: boolean
+  clonePath: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AgentHistoryItem {
+  id: string
+  title: string
+  updatedAt: string
+  messageCount: number
+}
+
+export interface AgentRuntimeContext {
+  requests: CaptureRequest[]
+  conversation: AgentConversation
+}
+
+export interface AgentTurnResult {
+  success: boolean
+  status: 'done' | 'paused' | 'stopped' | 'error'
+  conversation: AgentConversation
+  error?: string
+}
+
+export interface AgentResumePayload {
+  conversation: AgentConversation
+  requests: CaptureRequest[]
+  action: 'confirm' | 'reject'
+  editedProposal?: AgentReplayProposal
+  replayResult?: ReplayResult
+  replayRequestId?: string
+}

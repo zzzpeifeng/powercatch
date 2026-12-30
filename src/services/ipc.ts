@@ -35,6 +35,10 @@ import type {
   Cookie,
   CookieJar,
   ThrottleConfig,
+  AgentConversation,
+  AgentHistoryItem,
+  AgentTurnResult,
+  AgentResumePayload,
 } from './types'
 
 /** Electron API 类型（由 preload.ts 暴露） */
@@ -130,6 +134,19 @@ interface ElectronAPI {
     getAll: (limit?: number, offset?: number) => Promise<{ success: boolean; requests?: any[]; error?: string }>
     replay: (request: ReplayRequest) => Promise<ReplayResult>
   }
+  agent: {
+    loadState: () => Promise<{ success: boolean; current?: AgentConversation; history?: AgentHistoryItem[]; historyCount?: number; error?: string }>
+    getConversation: (id: string) => Promise<{ success: boolean; conversation?: AgentConversation; error?: string }>
+    saveConversation: (conversation: AgentConversation, isCurrent: boolean) => Promise<{ success: boolean; error?: string }>
+    listHistory: () => Promise<{ success: boolean; history?: AgentHistoryItem[]; historyCount?: number; oldestId?: string | null; error?: string }>
+    deleteHistory: (id: string) => Promise<{ success: boolean; history?: AgentHistoryItem[]; error?: string }>
+    clearHistory: () => Promise<{ success: boolean; error?: string }>
+    send: (payload: { conversation: AgentConversation; requests: CaptureRequest[]; userText: string }) => Promise<AgentTurnResult>
+    resume: (payload: AgentResumePayload) => Promise<AgentTurnResult>
+    stop: () => Promise<{ success: boolean }>
+    onStreamChunk: (callback: (chunk: string) => void) => () => void
+    onEvent: (callback: (event: any) => void) => () => void
+  }
   settings: {
     get: (key: string) => Promise<string | null>
     set: (key: string, value: string) => Promise<{ success: boolean; error?: string }>
@@ -219,7 +236,7 @@ interface ElectronAPI {
     syncRules: (rules: DnsOverrideRule[]) => Promise<{ success: boolean; error?: string }>
   }
   session: {
-    save: (session: Omit<CaptureSession, 'id' | 'createdAt'>) => Promise<{ success: boolean; id?: number; error?: string }>
+    save: (payload: Omit<CaptureSession, 'id' | 'createdAt'> | { session: Omit<CaptureSession, 'id' | 'createdAt'>; requests: CaptureRequest[] }) => Promise<{ success: boolean; id?: number; error?: string }>
     list: () => Promise<{ success: boolean; sessions?: CaptureSession[]; error?: string }>
     loadRequests: (sessionId: number) => Promise<{ success: boolean; requests?: CaptureRequest[]; error?: string }>
     delete: (sessionId: number) => Promise<{ success: boolean; error?: string }>
@@ -584,6 +601,64 @@ export const ipc = {
       // 防止 request 对象是 Vue reactive Proxy，先深拷贝成普通对象
       const plainRequest = JSON.parse(JSON.stringify(request))
       return api.request.replay(plainRequest)
+    },
+  },
+
+  agent: {
+    loadState: async () => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, error: 'Not in Electron environment' }
+      return api.agent.loadState()
+    },
+    getConversation: async (id: string) => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, error: 'Not in Electron environment' }
+      return api.agent.getConversation(id)
+    },
+    saveConversation: async (conversation: AgentConversation, isCurrent: boolean) => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, error: 'Not in Electron environment' }
+      return api.agent.saveConversation(JSON.parse(JSON.stringify(conversation)), isCurrent)
+    },
+    listHistory: async () => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, error: 'Not in Electron environment' }
+      return api.agent.listHistory()
+    },
+    deleteHistory: async (id: string) => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, error: 'Not in Electron environment' }
+      return api.agent.deleteHistory(id)
+    },
+    clearHistory: async () => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, error: 'Not in Electron environment' }
+      return api.agent.clearHistory()
+    },
+    send: async (payload: { conversation: AgentConversation; requests: CaptureRequest[]; userText: string }) => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, status: 'error' as const, conversation: payload.conversation, error: 'Not in Electron environment' }
+      return api.agent.send(JSON.parse(JSON.stringify(payload)))
+    },
+    resume: async (payload: AgentResumePayload) => {
+      const api = getElectronAPI()
+      if (!api) return { success: false, status: 'error' as const, conversation: payload.conversation, error: 'Not in Electron environment' }
+      return api.agent.resume(JSON.parse(JSON.stringify(payload)))
+    },
+    stop: async () => {
+      const api = getElectronAPI()
+      if (!api) return { success: false }
+      return api.agent.stop()
+    },
+    onStreamChunk: (callback: (chunk: string) => void) => {
+      const api = getElectronAPI()
+      if (!api) return () => {}
+      return api.agent.onStreamChunk(callback)
+    },
+    onEvent: (callback: (event: any) => void) => {
+      const api = getElectronAPI()
+      if (!api) return () => {}
+      return api.agent.onEvent(callback)
     },
   },
 
@@ -996,10 +1071,10 @@ export const ipc = {
 
   // ===== 会话管理 =====
   session: {
-    save: async (session: Omit<CaptureSession, 'id' | 'createdAt'>): Promise<{ success: boolean; id?: number; error?: string }> => {
+    save: async (payload: Omit<CaptureSession, 'id' | 'createdAt'> | { session: Omit<CaptureSession, 'id' | 'createdAt'>; requests: CaptureRequest[] }): Promise<{ success: boolean; id?: number; error?: string }> => {
       const api = getElectronAPI()
       if (!api) return { success: false, error: 'Not in Electron environment' }
-      return api.session.save(session)
+      return api.session.save(JSON.parse(JSON.stringify(payload)))
     },
 
     list: async (): Promise<{ success: boolean; sessions?: CaptureSession[]; error?: string }> => {

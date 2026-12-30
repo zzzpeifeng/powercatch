@@ -97,7 +97,7 @@ export function createMainShortcuts(handlers: {
       key: 'Enter',
       meta: true,
       action: handlers.compare,
-      description: 'Cmd+Enter 执行 AI 对比',
+      description: 'Cmd+Enter 对比已勾选的两条',
     },
     {
       key: 'e',

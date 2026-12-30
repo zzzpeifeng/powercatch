@@ -11,6 +11,13 @@
           <button class="btn btn-primary btn-sm" @click="showSaveDialog = true">
             + 保存当前会话
           </button>
+          <button
+            v-if="requestStore.currentSessionId"
+            class="btn btn-secondary btn-sm"
+            @click="handleExit"
+          >
+            退出会话
+          </button>
           <button class="btn-icon" @click="handleClose" title="关闭">
             &times;
           </button>
@@ -117,6 +124,11 @@ import { ref, computed } from 'vue'
 import { useRequestStore } from '../stores/request-store'
 import type { CaptureSession } from '../services/types'
 
+const props = defineProps<{
+  beforeLoad?: () => Promise<boolean> | boolean
+  beforeExit?: () => Promise<boolean> | boolean
+}>()
+
 const emit = defineEmits<{
   (e: 'close'): void
 }>()
@@ -182,9 +194,22 @@ async function handleSave(): Promise<void> {
 // 加载会话
 async function handleLoad(session: CaptureSession): Promise<void> {
   if (confirm(`确定加载会话「${session.name}」？当前未保存的请求将会丢失。`)) {
+    if (props.beforeLoad) {
+      const allowed = await props.beforeLoad()
+      if (!allowed) return
+    }
     await requestStore.loadSession(session.id)
     handleClose()
   }
+}
+
+async function handleExit(): Promise<void> {
+  if (props.beforeExit) {
+    const allowed = await props.beforeExit()
+    if (!allowed) return
+  }
+  requestStore.exitSession()
+  handleClose()
 }
 
 // 删除会话
