@@ -128,9 +128,12 @@
         >WS</span>
         <span
           v-if="item.request!.isAiReplay"
-          class="badge shrink-0"
+          class="badge badge-ai shrink-0"
           title="AI 重放"
-        >AI 重放</span>
+        >
+          <AiSparkIcon :size="12" />
+          AI 重放
+        </span>
         <span class="shrink-0" :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : ''" style="color: inherit">{{ item.request!.statusCode ?? '-' }}</span>
         <span v-if="item.request!.statusCode !== null" class="dur shrink-0">{{ item.request!.duration }}ms</span>
       </div>
@@ -161,7 +164,10 @@
           class="badge shrink-0"
         >{{ item.request!.graphQLOperationName }}</span>
         <span v-if="item.request!.isWebSocket" class="method-ws shrink-0">WS</span>
-        <span v-if="item.request!.isAiReplay" class="badge shrink-0" title="AI 重放">AI 重放</span>
+        <span v-if="item.request!.isAiReplay" class="badge badge-ai shrink-0" title="AI 重放">
+          <AiSparkIcon :size="12" />
+          AI 重放
+        </span>
         <span class="shrink-0" :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : ''">{{ item.request!.statusCode ?? '-' }}</span>
         <span v-if="item.request!.statusCode !== null" class="dur shrink-0">{{ item.request!.duration }}ms</span>
         <span class="req-time shrink-0">{{ formatTime(item.request!.capturedAt) }}</span>
@@ -217,6 +223,7 @@ import ActiveFilterTags from './ActiveFilterTags.vue'
 import RequestContextMenu from './RequestContextMenu.vue'
 import ReplayDialog from './ReplayDialog.vue'
 import ViewModeSwitcher from './ViewModeSwitcher.vue'
+import AiSparkIcon from './AiSparkIcon.vue'
 import { useToast } from '../composables/useToast'
 import { ipc } from '../services/ipc'
 

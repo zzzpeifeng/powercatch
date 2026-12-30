@@ -1,7 +1,10 @@
 <template>
   <aside class="agent-panel">
     <header class="agent-header">
-      <div class="agent-title">Agent</div>
+      <div class="agent-title">
+        <AiSparkIcon :size="16" />
+        Agent
+      </div>
       <div class="agent-actions">
         <button type="button" class="btn btn-ghost btn-sm" @click="agentStore.showHistory = !agentStore.showHistory">历史</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="agentStore.startNewConversation()">新对话</button>
@@ -25,7 +28,10 @@
     </div>
 
     <div v-if="requestStore.checkedCount === 2" class="compare-bar">
-      <button type="button" class="btn btn-secondary btn-sm" @click="agentStore.compareChecked()">对比已勾选的两条</button>
+      <button type="button" class="btn btn-secondary btn-sm" @click="agentStore.compareChecked()">
+        <AiSparkIcon :size="14" />
+        对比已勾选的两条
+      </button>
     </div>
 
     <div v-if="agentStore.current.references.length > 0" class="ref-bar">
@@ -63,12 +69,28 @@
         class="msg"
         :class="message.role"
       >
-        <div class="msg-role">{{ roleLabel(message.role) }}</div>
-        <pre class="msg-body">{{ displayContent(message.content) }}</pre>
+        <div class="msg-role">
+          <AiSparkIcon v-if="message.role === 'assistant'" :size="12" />
+          {{ roleLabel(message.role) }}
+        </div>
+        <div v-if="message.role === 'user'" class="msg-bubble user-bubble">{{ displayContent(message.content) }}</div>
+        <div
+          v-else
+          class="msg-bubble assistant-bubble md-content"
+          v-html="renderAssistant(message.content)"
+          @click="onMarkdownClick"
+        />
       </div>
       <div v-if="agentStore.streamingText" class="msg assistant">
-        <div class="msg-role">Agent</div>
-        <pre class="msg-body">{{ displayContent(agentStore.streamingText) }}</pre>
+        <div class="msg-role">
+          <AiSparkIcon :size="12" />
+          Agent
+        </div>
+        <div
+          class="msg-bubble assistant-bubble md-content"
+          v-html="renderAssistant(agentStore.streamingText)"
+          @click="onMarkdownClick"
+        />
       </div>
     </div>
 
@@ -116,7 +138,7 @@
       />
       <div class="input-actions">
         <button v-if="agentStore.running" type="button" class="btn btn-secondary btn-sm" @click="agentStore.stop()">停止</button>
-        <button type="button" class="btn btn-primary btn-sm" :disabled="!agentStore.canSend || !draft.trim()" @click="submit">发送</button>
+        <button type="button" class="btn btn-ai btn-sm" :disabled="!agentStore.canSend || !draft.trim()" @click="submit">发送</button>
       </div>
     </footer>
   </aside>
@@ -124,12 +146,14 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import AiSparkIcon from './AiSparkIcon.vue'
 import { useAgentStore } from '../stores/agent-store'
 import { useRequestStore } from '../stores/request-store'
 import { useSettingsStore } from '../stores/settings-store'
 import { ipc } from '../services/ipc'
 import { redactBody, redactHeaders, redactText, redactUrl, restoreCollapsedReplayFields } from '../services/agent-redact'
 import { hostsDiffer, extractHost } from '../services/agent-intent'
+import { renderMarkdown } from '../utils/markdown'
 import type { AgentReplayProposal, HttpMethod } from '../services/types'
 
 const agentStore = useAgentStore()
@@ -275,6 +299,20 @@ function displayContent(content: string): string {
   return redactText(content)
 }
 
+function renderAssistant(content: string): string {
+  return renderMarkdown(redactText(content))
+}
+
+function onMarkdownClick(event: MouseEvent): void {
+  const target = event.target as HTMLElement | null
+  const anchor = target?.closest('a')
+  if (!anchor) return
+  const href = anchor.getAttribute('href') || ''
+  if (!/^https?:\/\//i.test(href)) return
+  event.preventDefault()
+  void ipc.system.openUrl(href)
+}
+
 async function submit(): Promise<void> {
   const text = draft.value
   draft.value = ''
@@ -347,22 +385,65 @@ onUnmounted(() => {
   padding: 8px 10px;
   border-bottom: 1px solid var(--line);
 }
-.agent-title { font-weight: 600; }
+.agent-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
 .agent-messages {
   flex: 1;
   overflow: auto;
   padding: 10px;
 }
-.msg { margin-bottom: 10px; }
-.msg-role { font-size: 11px; color: var(--text-3); margin-bottom: 4px; }
-.msg-body {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12px;
+.msg {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
 }
-.msg.user .msg-body { color: var(--text); }
+.msg.user { align-items: flex-end; }
+.msg.assistant { align-items: flex-start; }
+.msg-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+  margin-bottom: 4px;
+}
+.msg-bubble {
+  max-width: 92%;
+  word-break: break-word;
+}
+.user-bubble {
+  padding: 8px 12px;
+  border-radius: 16px 16px 4px 16px;
+  background: linear-gradient(135deg, #f472b6 0%, #8b7cf6 42%, #60a5fa 74%, #22d3ee 100%);
+  color: #ffffff;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgba(96, 165, 250, 0.22);
+}
+.assistant-bubble {
+  width: 100%;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface-2);
+}
+.assistant-bubble :deep(p:last-child),
+.assistant-bubble :deep(ul:last-child),
+.assistant-bubble :deep(ol:last-child),
+.assistant-bubble :deep(pre:last-child) {
+  margin-bottom: 0;
+}
+.assistant-bubble :deep(h1),
+.assistant-bubble :deep(h2),
+.assistant-bubble :deep(h3) {
+  margin-top: 0;
+}
 .ref-chip, .history-item {
   display: flex;
   align-items: center;

@@ -135,6 +135,20 @@
     border-color: transparent;
   }
   .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ai {
+    background: linear-gradient(135deg, #f472b6 0%, #a78bfa 34%, #60a5fa 68%, #22d3ee 100%);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 1px 2px rgba(96, 165, 250, 0.28);
+  }
+  .btn-ai:hover {
+    background: linear-gradient(135deg, #fb7ec0 0%, #b79cff 34%, #7ab4fb 68%, #4ae0f0 100%);
+    color: #ffffff;
+  }
+  .btn-ai:active {
+    background: linear-gradient(135deg, #e85aa6 0%, #9474f0 34%, #4b93f0 68%, #14c4d6 100%);
+    color: #ffffff;
+  }
 
   .btn-secondary {
     background: var(--surface);
@@ -222,6 +236,18 @@
   .badge-err { background: var(--err-bg); color: var(--err); }
   .badge-info { background: var(--info-bg); color: var(--info); }
   .badge-accent { background: var(--accent-soft); color: var(--accent-text); }
+  .badge-ai {
+    gap: 4px;
+    background: linear-gradient(135deg, rgba(192, 132, 252, 0.16), rgba(34, 211, 238, 0.18));
+    color: #5b4bd6;
+  }
+  .dark .badge-ai,
+  [data-theme="dark"] .badge-ai { color: #c4b5fd; }
+  .settings-ai-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 
   .method-get,
   .method-post,
@@ -448,6 +474,13 @@
   .rail .rail-btn:hover { background: var(--hover); color: var(--text); }
   .rail > button.is-on,
   .rail .rail-btn.is-on { background: var(--accent-soft); color: var(--accent-text); }
+  .rail .rail-btn-ai:hover,
+  .rail .rail-btn-ai.is-on { background: linear-gradient(135deg, rgba(192, 132, 252, 0.18), rgba(34, 211, 238, 0.18)); }
+  .rail-menu .rail-ai-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .rail .rail-sep { width: 24px; height: 1px; background: var(--line-strong); margin: 6px 0; }
   .rail .grow { flex: 1; }
   .b-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }

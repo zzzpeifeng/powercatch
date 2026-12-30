@@ -5,6 +5,7 @@ import { useSettingsStore } from '../stores/settings-store'
 import { useRequestStore } from '../stores/request-store'
 import type { AppSettings } from '../services/types'
 import { useToast } from '../composables/useToast'
+import AiSparkIcon from '../components/AiSparkIcon.vue'
 
 const settingsStore = useSettingsStore()
 const requestStore = useRequestStore()
@@ -567,7 +568,10 @@ function prevStep() {
 
         <!-- AI 配置 -->
         <div class="card p-4">
-          <h3 class="text-sm font-semibold mb-3 text-[var(--color-text)]">AI 配置</h3>
+          <h3 class="text-sm font-semibold mb-3 text-[var(--color-text)] settings-ai-title">
+            <AiSparkIcon :size="16" />
+            AI 配置
+          </h3>
           <div class="flex flex-col gap-3">
             <div class="flex items-center gap-3">
               <label class="label w-24 shrink-0">API 地址</label>

@@ -50,11 +50,11 @@
     <button
       type="button"
       title="AI"
-      class="rail-btn"
+      class="rail-btn rail-btn-ai"
       :class="{ 'is-on': openMenu === 'ai' }"
       @click="toggleMenu('ai', $event)"
     >
-      <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.9 6.5l2.1 2.1M17 15.4l2.1 2.1M3 12h3M18 12h3M4.9 17.5l2.1-2.1M17 8.6l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>
+      <AiSparkIcon :size="18" />
     </button>
     <div class="grow"></div>
     <button
@@ -116,7 +116,10 @@
         <button type="button" @click="pick('toggle-session-manager')">会话管理</button>
       </template>
       <template v-else-if="openMenu === 'ai'">
-        <button type="button" @click="pick('toggle-agent')">打开 / 收起 Agent 对话</button>
+        <button type="button" class="rail-ai-item" @click="pick('toggle-agent')">
+          <AiSparkIcon :size="14" />
+          打开 / 收起 Agent 对话
+        </button>
       </template>
     </div>
   </nav>
@@ -125,6 +128,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AiSparkIcon from './AiSparkIcon.vue'
 
 const props = defineProps<{
   checkedCount: number

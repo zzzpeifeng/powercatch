@@ -42,6 +42,7 @@
 
         <!-- 加入 Agent 对话 -->
         <div class="menu-item" @click="handleAddToAgent">
+          <AiSparkIcon :size="14" />
           <span class="menu-label">加入 Agent 对话</span>
         </div>
 
@@ -120,6 +121,7 @@ import { ref, computed, watch } from 'vue'
 import { useBreakpointStore } from '../stores/breakpoint-store'
 import { useRequestStore } from '../stores/request-store'
 import { useAgentStore } from '../stores/agent-store'
+import AiSparkIcon from './AiSparkIcon.vue'
 import { generateCurl } from '../utils/curl-generator'
 import {
   exportPostmanCollection,
