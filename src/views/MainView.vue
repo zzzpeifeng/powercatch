@@ -3,7 +3,6 @@
     <ToolRail
       :checked-count="requestStore.checkedCount"
       :total-count="requestStore.totalCount"
-      :can-compare="requestStore.canCompare"
       :breakpoint-count="breakpointStore.rules.length"
       :show-breakpoint-rules="showBreakpointRules"
       :map-local-count="mapLocalStore.rules.length"
@@ -30,9 +29,7 @@
       @toggle-session-manager="showSessionManager = !showSessionManager"
       @import-har="handleImportHar"
       @export-har="handleExportHar"
-      @compare="handleCompare"
-      @open-template-manager="showTemplateManager = true"
-      @toggle-compare-workspace="toggleCompareWorkspace"
+      @toggle-agent="agentStore.togglePanel()"
     />
 
     <div class="b-main">
@@ -56,14 +53,10 @@
         :total-count="requestStore.totalCount"
         :filtered-count="requestStore.filteredCount"
         :checked-count="requestStore.checkedCount"
-        :can-compare="requestStore.canCompare"
-        :compare-result="requestStore.compareResult"
         :loading-states="requestStore.loadingStates"
         :domain-filters="requestStore.domainFilters"
         :throttle-enabled="settingsStore.throttleEnabled"
         @toggle-record="handleToggleRecord"
-        @compare="handleCompare"
-        @export-result="showExportMenu = true"
         @clear="handleClear"
         @open-throttle="router.push('/settings')"
       />
@@ -75,8 +68,12 @@
       <RewriteRules v-if="showRewriteRules" @close="showRewriteRules = false" />
       <DnsOverrideRules v-if="showDnsOverrideRules" @close="showDnsOverrideRules = false" />
       <CookieManager v-if="showCookieManager" @close="showCookieManager = false" />
-      <SessionManager v-if="showSessionManager" @close="showSessionManager = false" />
-      <TemplateManager v-if="showTemplateManager" :visible="true" @close="showTemplateManager = false" />
+      <SessionManager
+        v-if="showSessionManager"
+        :before-load="handleBeforeSessionChange"
+        :before-exit="handleBeforeSessionChange"
+        @close="showSessionManager = false"
+      />
 
       <div ref="containerRef" class="workspace">
         <div
@@ -103,10 +100,10 @@
           <RequestDetail :request="requestStore.selectedRequest" />
         </div>
 
-        <template v-if="compareWorkspaceOpen">
+        <template v-if="agentStore.panelOpen">
           <div
             class="gutter-v"
-            title="拖动调整对比工作区宽度，双击恢复默认"
+            title="拖动调整 Agent 对话栏宽度，双击恢复默认"
             @mousedown="onCompareSplitterMouseDown"
             @dblclick="resetCompareSplit"
           ></div>
@@ -114,30 +111,10 @@
             class="compare-col"
             :style="{ width: `${compareWidthPx}px`, flex: '0 0 auto' }"
           >
-            <CompareResult
-              ref="compareResultRef"
-              :compare-result="requestStore.compareResult"
-              :streaming-text="requestStore.streamingText"
-              :loading-states="requestStore.loadingStates"
-              :request-a="requestStore.checkedRequests[0] ?? null"
-              :request-b="requestStore.checkedRequests[1] ?? null"
-              :diff-result="requestStore.diffResult"
-              :default-minimized="false"
-              @export-result="showExportMenu = true"
-              @close="handleCloseCompare"
-              @recompare="handleCompare"
-              @minimize-change="onCompareMinimizeChange"
-            />
+            <AgentPanel />
           </div>
         </template>
       </div>
-
-      <ExportButton
-        v-if="showExportMenu"
-        :disabled="!requestStore.compareResult"
-        @export="handleExport"
-        class="fixed bottom-20 right-8 z-50"
-      />
     </div>
   </div>
 </template>
@@ -150,7 +127,7 @@ import { useSettingsStore } from '../stores/settings-store'
 import { useToast } from '../composables/useToast'
 import { useKeyboardShortcuts, createMainShortcuts } from '../utils/keyboard'
 import { useDebounce } from '../composables/useDebounce'
-import type { CaptureRequest, ExportFormat } from '../services/types'
+import type { CaptureRequest } from '../services/types'
 import { exportHarFile } from '../services/har-export'
 import { importHarFile } from '../services/har-import'
 
@@ -169,8 +146,7 @@ import DomainFilter from '../components/DomainFilter.vue'
 import RecordControl from '../components/RecordControl.vue'
 import RequestList from '../components/RequestList.vue'
 import RequestDetail from '../components/RequestDetail.vue'
-import CompareResult from '../components/CompareResult.vue'
-import ExportButton from '../components/ExportButton.vue'
+import AgentPanel from '../components/AgentPanel.vue'
 import BreakpointRules from '../components/BreakpointRules.vue'
 import MapLocalRules from '../components/MapLocalRules.vue'
 import MapRemoteRules from '../components/MapRemoteRules.vue'
@@ -179,8 +155,8 @@ import CookieManager from '../components/CookieManager.vue'
 import RewriteRules from '../components/RewriteRules.vue'
 import DnsOverrideRules from '../components/DnsOverrideRules.vue'
 import SessionManager from '../components/SessionManager.vue'
-import TemplateManager from '../components/TemplateManager.vue'
 import ToolRail from '../components/ToolRail.vue'
+import { useAgentStore } from '../stores/agent-store'
 
 const router = useRouter()
 const requestStore = useRequestStore()
@@ -194,10 +170,10 @@ const cookieStore = useCookieStore()
 const rewriteRulesStore = useRewriteRulesStore()
 const dnsOverrideStore = useDnsOverrideStore()
 const diffStore = useDiffStore()
+const agentStore = useAgentStore()
 const toast = useToast()
 
 const domainFilterRef = ref<InstanceType<typeof DomainFilter> | null>(null)
-const showExportMenu = ref<boolean>(false)
 const containerRef = ref<HTMLElement | null>(null)
 const bannerHidden = ref<boolean>(false)
 const showBreakpointRules = ref<boolean>(false)
@@ -208,7 +184,6 @@ const showCookieManager = ref<boolean>(false)
 const showRewriteRules = ref<boolean>(false)
 const showDnsOverrideRules = ref<boolean>(false)
 const showSessionManager = ref<boolean>(false)
-const showTemplateManager = ref<boolean>(false)
 
 /** 当前键盘导航焦点在 displayRows 中的索引（group 模式专用，含域名头） */
 const navigationIndex = ref<number>(-1)
@@ -218,10 +193,11 @@ watch(() => requestStore.viewMode, () => {
   navigationIndex.value = -1
 })
 
-const compareResultRef = ref<{ expand: () => void } | null>(null)
-const compareWorkspaceOpen = ref<boolean>(false)
+watch(() => requestStore.checkedCount, (count) => {
+  if (count === 2) agentStore.openPanel()
+})
 
-/** 布局 B：列表默认约 440px，对比工作区约 360px */
+/** 布局 B：列表默认约 440px，Agent 对话栏约 360px */
 const listWidthPx = ref<number>(440)
 const compareWidthPx = ref<number>(360)
 const topAreaRef = ref<HTMLElement | null>(null)
@@ -256,25 +232,8 @@ onUnmounted(() => {
   systemProxyStore.stopPolling()
 })
 
-function onCompareMinimizeChange(minimized: boolean): void {
-  if (minimized) {
-    compareWorkspaceOpen.value = false
-    localStorage.setItem('main-view-compare-open', '0')
-  }
-}
-
-function toggleCompareWorkspace(): void {
-  compareWorkspaceOpen.value = !compareWorkspaceOpen.value
-  localStorage.setItem('main-view-compare-open', compareWorkspaceOpen.value ? '1' : '0')
-  if (compareWorkspaceOpen.value) {
-    compareResultRef.value?.expand()
-  }
-}
-
-function handleCloseCompare(): void {
-  requestStore.compareResult = null
-  compareWorkspaceOpen.value = false
-  localStorage.setItem('main-view-compare-open', '0')
+async function handleBeforeSessionChange(): Promise<boolean> {
+  return agentStore.archiveCurrentAndStartNew()
 }
 
 function handleFocusFilter(): void {
@@ -358,27 +317,9 @@ async function handleToggleRecord(): Promise<void> {
   }
 }
 
-async function handleCompare(): Promise<void> {
-  if (!requestStore.canCompare) {
-    toast.warning('请先勾选两个请求')
-    return
-  }
-  if (!settingsStore.apiKey) {
-    toast.error('请先在设置页面配置 API Key')
-    return
-  }
-  try {
-    compareWorkspaceOpen.value = true
-    localStorage.setItem('main-view-compare-open', '1')
-    await requestStore.doCompare()
-    toast.success('对比完成')
-  } catch (error: any) {
-    toast.error(error.message || '对比失败')
-  }
-}
-
 function handleSelectRequest(request: CaptureRequest): void {
   requestStore.selectRequest(request)
+  agentStore.addReference(request)
   // 同步 navigationIndex 到该请求在 displayRows 中的位置
   if (requestStore.viewMode === 'group') {
     const idx = requestStore.displayRows.findIndex(r => r.type === 'request' && r.request?.id === request.id)
@@ -386,17 +327,9 @@ function handleSelectRequest(request: CaptureRequest): void {
   }
 }
 
-async function handleExport(format: ExportFormat): Promise<void> {
-  showExportMenu.value = false
-  const success = await requestStore.doExport(format)
-  if (success) {
-    toast.success('导出成功')
-  } else {
-    toast.error('导出失败或已取消')
-  }
-}
-
-function handleClear(): void {
+async function handleClear(): Promise<void> {
+  const switched = await agentStore.archiveCurrentAndStartNew()
+  if (!switched) return
   requestStore.clearRequests()
   toast.info('已清空所有请求')
 }
@@ -422,7 +355,8 @@ async function handleImportHar(): Promise<void> {
       toast.warning('HAR 文件中没有请求数据')
       return
     }
-    // 清空现有数据并加载导入的请求
+    const switched = await agentStore.archiveCurrentAndStartNew()
+    if (!switched) return
     requestStore.clearRequests()
     for (const req of requests) {
       requestStore.addRequest(req)
@@ -472,7 +406,7 @@ function handleNavigateUp(): void {
       ? reqRows.findIndex(r => r.request!.id === requestStore.selectedRequest!.id)
       : -1
     const newReqIdx = curReqIdx <= 0 ? reqRows.length - 1 : curReqIdx - 1
-    requestStore.selectRequest(reqRows[newReqIdx].request!)
+    handleSelectRequest(reqRows[newReqIdx].request!)
     return
   }
 
@@ -481,7 +415,7 @@ function handleNavigateUp(): void {
   navigationIndex.value = newIndex
   const row = rows[newIndex]
   if (row.type === 'request' && row.request) {
-    requestStore.selectRequest(row.request)
+    handleSelectRequest(row.request)
   }
 }
 
@@ -497,7 +431,7 @@ function handleNavigateDown(): void {
       ? reqRows.findIndex(r => r.request!.id === requestStore.selectedRequest!.id)
       : -1
     const newReqIdx = curReqIdx < 0 || curReqIdx >= reqRows.length - 1 ? 0 : curReqIdx + 1
-    requestStore.selectRequest(reqRows[newReqIdx].request!)
+    handleSelectRequest(reqRows[newReqIdx].request!)
     return
   }
 
@@ -507,7 +441,7 @@ function handleNavigateDown(): void {
   navigationIndex.value = newIndex
   const row = rows[newIndex]
   if (row.type === 'request' && row.request) {
-    requestStore.selectRequest(row.request)
+    handleSelectRequest(row.request)
   }
 }
 
@@ -586,16 +520,15 @@ function handleNavigateRight(): void {
 useKeyboardShortcuts(
   createMainShortcuts({
     toggleRecord: handleToggleRecord,
-    compare: handleCompare,
-    exportResult: () => {
-      if (requestStore.compareResult) {
-        handleExport('json')
+    compare: () => {
+      if (requestStore.checkedCount === 2) {
+        agentStore.compareChecked()
       }
     },
+    exportResult: () => {},
     openSettings: () => router.push('/settings'),
     focusDomainFilter: () => domainFilterRef.value?.focusInput(),
     cancel: () => {
-      showExportMenu.value = false
       requestStore.selectRequest(null)
     },
     navigateUp: handleNavigateUp,

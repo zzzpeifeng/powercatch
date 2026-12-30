@@ -65,6 +65,17 @@
     >
       <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
     </button>
+    <button
+      type="button"
+      title="设置"
+      class="rail-btn"
+      @click="router.push('/settings')"
+    >
+      <svg class="ico" viewBox="0 0 24 24">
+        <path d="M12 15.2A3.2 3.2 0 1 0 12 8.8a3.2 3.2 0 0 0 0 6.4z" />
+        <path d="M19.4 13.1a7.6 7.6 0 0 0 .05-2.2l2.05-1.45-1.95-3.38-2.42.78a7.4 7.4 0 0 0-1.9-1.1L14.8 3h-5.6l-.43 2.75a7.4 7.4 0 0 0-1.9 1.1l-2.42-.78-1.95 3.38 2.05 1.45a7.6 7.6 0 0 0 .05 2.2L2.55 14.55l1.95 3.38 2.42-.78a7.4 7.4 0 0 0 1.9 1.1L9.2 21h5.6l.43-2.75a7.4 7.4 0 0 0 1.9-1.1l2.42.78 1.95-3.38-2.05-1.45z" />
+      </svg>
+    </button>
 
     <div
       v-if="openMenu"
@@ -105,9 +116,7 @@
         <button type="button" @click="pick('toggle-session-manager')">会话管理</button>
       </template>
       <template v-else-if="openMenu === 'ai'">
-        <button type="button" :disabled="!canCompare" @click="pick('compare')">AI 对比</button>
-        <button type="button" @click="pick('open-template-manager')">Prompt 管理</button>
-        <button type="button" @click="pick('toggle-compare-workspace')">对比工作区</button>
+        <button type="button" @click="pick('toggle-agent')">打开 / 收起 Agent 对话</button>
       </template>
     </div>
   </nav>
@@ -120,7 +129,6 @@ import { useRouter } from 'vue-router'
 const props = defineProps<{
   checkedCount: number
   totalCount: number
-  canCompare: boolean
   breakpointCount: number
   showBreakpointRules: boolean
   mapLocalCount: number
@@ -150,9 +158,7 @@ const emit = defineEmits<{
   (e: 'toggle-cookie-manager'): void
   (e: 'import-har'): void
   (e: 'export-har'): void
-  (e: 'compare'): void
-  (e: 'open-template-manager'): void
-  (e: 'toggle-compare-workspace'): void
+  (e: 'toggle-agent'): void
 }>()
 
 const router = useRouter()
@@ -198,9 +204,7 @@ type RailEvent =
   | 'toggle-cookie-manager'
   | 'import-har'
   | 'export-har'
-  | 'compare'
-  | 'open-template-manager'
-  | 'toggle-compare-workspace'
+  | 'toggle-agent'
 
 function pick(eventName: RailEvent): void {
   switch (eventName) {
@@ -215,9 +219,7 @@ function pick(eventName: RailEvent): void {
     case 'toggle-cookie-manager': emit('toggle-cookie-manager'); break
     case 'import-har': emit('import-har'); break
     case 'export-har': emit('export-har'); break
-    case 'compare': emit('compare'); break
-    case 'open-template-manager': emit('open-template-manager'); break
-    case 'toggle-compare-workspace': emit('toggle-compare-workspace'); break
+    case 'toggle-agent': emit('toggle-agent'); break
   }
   openMenu.value = null
 }

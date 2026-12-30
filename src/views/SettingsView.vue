@@ -5,7 +5,6 @@ import { useSettingsStore } from '../stores/settings-store'
 import { useRequestStore } from '../stores/request-store'
 import type { AppSettings } from '../services/types'
 import { useToast } from '../composables/useToast'
-import PromptEditor from '../components/PromptEditor.vue'
 
 const settingsStore = useSettingsStore()
 const requestStore = useRequestStore()
@@ -608,11 +607,6 @@ function prevStep() {
                 测试连接
               </button>
             </div>
-            <!-- AI Prompt 模板 -->
-            <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-              <label class="label mb-2 block">AI 对比 Prompt 模板</label>
-              <PromptEditor v-model="localSettings.aiPromptTemplate" />
-            </div>
           </div>
         </div>
 
@@ -620,7 +614,7 @@ function prevStep() {
         <div class="card p-4">
           <h3 class="text-sm font-semibold mb-3 text-[var(--color-text)]">对比忽略规则</h3>
           <p class="text-xs text-gray-400 mb-2">
-            配置需要跳过的动态/噪声字段，结构化差异与 AI 分析均会忽略这些字段（每行一条）。
+            配置需要跳过的动态/噪声字段，结构化差异会忽略这些字段（每行一条）。
             含 <code class="text-[var(--color-danger)] bg-gray-100 dark:bg-gray-800 px-1 rounded">.</code> 视为 JSON body 路径（如 <code class="text-[var(--color-danger)] bg-gray-100 dark:bg-gray-800 px-1 rounded">data.timestamp</code>），否则视为 Header 名或 Query 参数名（大小写不敏感，如 <code class="text-[var(--color-danger)] bg-gray-100 dark:bg-gray-800 px-1 rounded">X-Request-Id</code>）。
           </p>
           <textarea

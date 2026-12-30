@@ -126,6 +126,11 @@
           class="method-ws shrink-0"
           title="WebSocket 连接"
         >WS</span>
+        <span
+          v-if="item.request!.isAiReplay"
+          class="badge shrink-0"
+          title="AI 重放"
+        >AI 重放</span>
         <span class="shrink-0" :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : ''" style="color: inherit">{{ item.request!.statusCode ?? '-' }}</span>
         <span v-if="item.request!.statusCode !== null" class="dur shrink-0">{{ item.request!.duration }}ms</span>
       </div>
@@ -156,6 +161,7 @@
           class="badge shrink-0"
         >{{ item.request!.graphQLOperationName }}</span>
         <span v-if="item.request!.isWebSocket" class="method-ws shrink-0">WS</span>
+        <span v-if="item.request!.isAiReplay" class="badge shrink-0" title="AI 重放">AI 重放</span>
         <span class="shrink-0" :class="item.request!.statusCode ? statusClass(item.request!.statusCode) : ''">{{ item.request!.statusCode ?? '-' }}</span>
         <span v-if="item.request!.statusCode !== null" class="dur shrink-0">{{ item.request!.duration }}ms</span>
         <span class="req-time shrink-0">{{ formatTime(item.request!.capturedAt) }}</span>

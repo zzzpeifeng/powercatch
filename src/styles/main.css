@@ -407,6 +407,15 @@
     gap: 6px;
     -webkit-app-region: no-drag;
   }
+  .titlebar .btn-settings {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .titlebar .btn-settings.is-on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
 
   .app-b { flex: 1; min-height: 0; display: flex; }
   .rail {

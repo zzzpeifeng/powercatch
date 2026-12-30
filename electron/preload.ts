@@ -196,6 +196,29 @@ const electronAPI = {
     replay: (request: any) => ipcRenderer.invoke(IPC_CHANNELS.REQUEST_REPLAY, request),
   },
 
+  agent: {
+    loadState: () => ipcRenderer.invoke(IPC_CHANNELS.AGENT_LOAD_STATE),
+    getConversation: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.AGENT_GET_CONVERSATION, id),
+    saveConversation: (conversation: any, isCurrent: boolean) =>
+      ipcRenderer.invoke(IPC_CHANNELS.AGENT_SAVE_CONVERSATION, { conversation, isCurrent }),
+    listHistory: () => ipcRenderer.invoke(IPC_CHANNELS.AGENT_LIST_HISTORY),
+    deleteHistory: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.AGENT_DELETE_HISTORY, id),
+    clearHistory: () => ipcRenderer.invoke(IPC_CHANNELS.AGENT_CLEAR_HISTORY),
+    send: (payload: any) => ipcRenderer.invoke(IPC_CHANNELS.AGENT_SEND, payload),
+    resume: (payload: any) => ipcRenderer.invoke(IPC_CHANNELS.AGENT_RESUME, payload),
+    stop: () => ipcRenderer.invoke(IPC_CHANNELS.AGENT_STOP),
+    onStreamChunk: (callback: (chunk: string) => void) => {
+      const handler = (_event: any, chunk: string) => callback(chunk)
+      ipcRenderer.on(IPC_CHANNELS.AGENT_STREAM_CHUNK, handler)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.AGENT_STREAM_CHUNK, handler)
+    },
+    onEvent: (callback: (event: any) => void) => {
+      const handler = (_event: any, event: any) => callback(event)
+      ipcRenderer.on(IPC_CHANNELS.AGENT_EVENT, handler)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.AGENT_EVENT, handler)
+    },
+  },
+
   // 设置
   settings: {
     get: (key: string) => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET, key),

@@ -6,7 +6,7 @@ import Database from 'better-sqlite3'
 import { app } from 'electron'
 import { join } from 'path'
 import { runMigrations } from './migrations'
-import type { DbRequest, CaptureRequest, ComparisonRecord, AppSettings, CaptureSession, AutoResponderRule, Cookie, CookieJar } from '../../src/services/types'
+import type { DbRequest, CaptureRequest, ComparisonRecord, AppSettings, CaptureSession, AutoResponderRule, Cookie, CookieJar, AgentConversation, AgentHistoryItem } from '../../src/services/types'
 import { DEFAULT_PROMPT_V1 } from '../../src/services/types'
 
 let db: Database.Database | null = null
@@ -54,8 +54,8 @@ export function persistRequest(request: CaptureRequest): number {
   const stmt = db.prepare(`
     INSERT INTO requests (method, url, path, host, status_code, duration,
       request_headers, request_body, response_headers, response_body,
-      client_ip, device_name, captured_at, is_recorded)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      client_ip, device_name, captured_at, is_recorded, session_id, is_ai_replay)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
   const result = stmt.run(
@@ -72,7 +72,9 @@ export function persistRequest(request: CaptureRequest): number {
     request.clientIp,
     request.deviceName,
     request.capturedAt,
-    request.isRecorded ? 1 : 0
+    request.isRecorded ? 1 : 0,
+    null,
+    request.isAiReplay ? 1 : 0
   )
 
   return result.lastInsertRowid as number
@@ -90,8 +92,8 @@ export function persistRequests(requests: CaptureRequest[]): number[] {
   const stmt = db.prepare(`
     INSERT INTO requests (method, url, path, host, status_code, duration,
       request_headers, request_body, response_headers, response_body,
-      client_ip, device_name, captured_at, is_recorded)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      client_ip, device_name, captured_at, is_recorded, session_id, is_ai_replay)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
   const transaction = db.transaction(() => {
@@ -110,7 +112,9 @@ export function persistRequests(requests: CaptureRequest[]): number[] {
         request.clientIp,
         request.deviceName,
         request.capturedAt,
-        request.isRecorded ? 1 : 0
+        request.isRecorded ? 1 : 0,
+        null,
+        request.isAiReplay ? 1 : 0
       )
       ids.push(result.lastInsertRowid as number)
     }
@@ -363,9 +367,19 @@ export function loadSessionRequests(sessionId: number): CaptureRequest[] {
   const requestStmt = db.prepare(
     'SELECT * FROM requests WHERE captured_at >= ? AND captured_at <= ? ORDER BY captured_at ASC'
   )
-  const dbRequests = requestStmt.all(session.start_time, session.end_time) as DbRequest[]
+  const bySessionStmt = db.prepare(
+    'SELECT * FROM requests WHERE session_id = ? ORDER BY captured_at ASC'
+  )
+  const sessionRows = bySessionStmt.all(sessionId) as DbRequest[]
+  const dbRequests = sessionRows.length > 0
+    ? sessionRows
+    : (requestStmt.all(session.start_time, session.end_time) as DbRequest[])
 
-  return dbRequests.map((row) => ({
+  return dbRequests.map(mapDbRequest)
+}
+
+function mapDbRequest(row: DbRequest): CaptureRequest {
+  return {
     id: String(row.id),
     method: row.method as CaptureRequest['method'],
     url: row.url,
@@ -383,7 +397,61 @@ export function loadSessionRequests(sessionId: number): CaptureRequest[] {
     isRecorded: !!row.is_recorded,
     selected: false,
     checked: false,
-  }))
+    isAiReplay: !!row.is_ai_replay,
+  }
+}
+
+export function saveSessionWithRequests(
+  session: Omit<CaptureSession, 'id' | 'createdAt'>,
+  requests: CaptureRequest[],
+): number {
+  const db = getDatabase()
+  const insertSession = db.prepare(`
+    INSERT INTO sessions (name, start_time, end_time, request_count, filters_json, view_mode, domain_filters_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `)
+  const insertRequest = db.prepare(`
+    INSERT INTO requests (method, url, path, host, status_code, duration,
+      request_headers, request_body, response_headers, response_body,
+      client_ip, device_name, captured_at, is_recorded, session_id, is_ai_replay)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+
+  const tx = db.transaction(() => {
+    const result = insertSession.run(
+      session.name,
+      session.startTime,
+      session.endTime,
+      session.requestCount,
+      session.filtersJson ?? null,
+      session.viewMode,
+      session.domainFiltersJson ?? null,
+    )
+    const sessionId = result.lastInsertRowid as number
+    for (const request of requests) {
+      insertRequest.run(
+        request.method,
+        request.url,
+        request.path,
+        request.host,
+        request.statusCode,
+        request.duration,
+        JSON.stringify(request.requestHeaders),
+        request.requestBody,
+        JSON.stringify(request.responseHeaders),
+        request.responseBody,
+        request.clientIp,
+        request.deviceName,
+        request.capturedAt,
+        request.isRecorded ? 1 : 0,
+        sessionId,
+        request.isAiReplay ? 1 : 0,
+      )
+    }
+    return sessionId
+  })
+
+  return tx()
 }
 
 /**
@@ -725,4 +793,129 @@ export function cleanExpiredCookies(): void {
   const db = getDatabase()
   const stmt = db.prepare("DELETE FROM cookies WHERE expires IS NOT NULL AND expires < datetime('now')")
   stmt.run()
+}
+
+function parseConversation(row: {
+  id: string
+  title: string
+  repo_tools_enabled: number
+  clone_confirmed: number
+  clone_path: string
+  payload: string
+  created_at: string
+  updated_at: string
+}): AgentConversation {
+  const payload = JSON.parse(row.payload || '{}') as Partial<AgentConversation>
+  return {
+    id: row.id,
+    title: row.title,
+    messages: payload.messages ?? [],
+    references: payload.references ?? [],
+    pendingConfirm: payload.pendingConfirm ?? null,
+    repoToolsEnabled: !!row.repo_tools_enabled,
+    cloneConfirmed: !!row.clone_confirmed,
+    clonePath: row.clone_path || '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function getCurrentAgentConversation(): AgentConversation | null {
+  const db = getDatabase()
+  const row = db.prepare(
+    'SELECT * FROM agent_conversations WHERE is_current = 1 ORDER BY updated_at DESC LIMIT 1'
+  ).get() as any
+  return row ? parseConversation(row) : null
+}
+
+export function saveAgentConversation(conversation: AgentConversation, isCurrent: boolean): void {
+  const db = getDatabase()
+  const payload = JSON.stringify({
+    messages: conversation.messages,
+    references: conversation.references,
+    pendingConfirm: conversation.pendingConfirm,
+  })
+  db.prepare(`
+    INSERT INTO agent_conversations (
+      id, title, is_current, repo_tools_enabled, clone_confirmed, clone_path, payload, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      title = excluded.title,
+      is_current = excluded.is_current,
+      repo_tools_enabled = excluded.repo_tools_enabled,
+      clone_confirmed = excluded.clone_confirmed,
+      clone_path = excluded.clone_path,
+      payload = excluded.payload,
+      updated_at = excluded.updated_at
+  `).run(
+    conversation.id,
+    conversation.title,
+    isCurrent ? 1 : 0,
+    conversation.repoToolsEnabled ? 1 : 0,
+    conversation.cloneConfirmed ? 1 : 0,
+    conversation.clonePath || '',
+    payload,
+    conversation.createdAt,
+    conversation.updatedAt,
+  )
+}
+
+export function markAgentConversationCurrent(id: string): void {
+  const db = getDatabase()
+  const tx = db.transaction(() => {
+    db.prepare('UPDATE agent_conversations SET is_current = 0').run()
+    db.prepare('UPDATE agent_conversations SET is_current = 1 WHERE id = ?').run(id)
+  })
+  tx()
+}
+
+export function listAgentHistory(): AgentHistoryItem[] {
+  const db = getDatabase()
+  const rows = db.prepare(
+    'SELECT id, title, payload, updated_at FROM agent_conversations WHERE is_current = 0 ORDER BY updated_at DESC'
+  ).all() as Array<{ id: string; title: string; payload: string; updated_at: string }>
+  return rows.map((row) => {
+    let messageCount = 0
+    try {
+      messageCount = (JSON.parse(row.payload)?.messages ?? []).length
+    } catch {
+      messageCount = 0
+    }
+    return {
+      id: row.id,
+      title: row.title,
+      updatedAt: row.updated_at,
+      messageCount,
+    }
+  })
+}
+
+export function getAgentConversation(id: string): AgentConversation | null {
+  const db = getDatabase()
+  const row = db.prepare('SELECT * FROM agent_conversations WHERE id = ?').get(id) as any
+  return row ? parseConversation(row) : null
+}
+
+export function deleteAgentConversation(id: string): void {
+  const db = getDatabase()
+  db.prepare('DELETE FROM agent_conversations WHERE id = ? AND is_current = 0').run(id)
+}
+
+export function clearAgentHistory(): void {
+  const db = getDatabase()
+  db.prepare('DELETE FROM agent_conversations WHERE is_current = 0').run()
+}
+
+export function countAgentHistory(): number {
+  const db = getDatabase()
+  const row = db.prepare('SELECT COUNT(*) as count FROM agent_conversations WHERE is_current = 0').get() as { count: number }
+  return row.count
+}
+
+export function getOldestAgentHistoryId(): string | null {
+  const db = getDatabase()
+  const row = db.prepare(
+    'SELECT id FROM agent_conversations WHERE is_current = 0 ORDER BY updated_at ASC LIMIT 1'
+  ).get() as { id: string } | undefined
+  return row?.id ?? null
 }

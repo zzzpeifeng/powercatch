@@ -89,61 +89,13 @@ export function startSSEServer(port?: number): Promise<number> {
         return
       }
 
-      // SSE 端点：/ai-analysis-progress
-      if (url.startsWith('/ai-analysis-progress') && method === 'GET') {
-        // 设置 SSE 响应头（严格遵循 SSE 规范）
-        res.writeHead(200, {
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache, no-transform',
-          'Connection': 'keep-alive',
-          'Access-Control-Allow-Origin': '*',
-          'X-Accel-Buffering': 'no', // 禁用 Nginx 缓冲
-        })
-
-        // 发送重试间隔（3秒后重连）
-        res.write('retry: 3000\n\n')
-
-        // 发送初始连接成功消息
-        pushToClient(res, 'connected', { message: '连接成功' })
-
-        // 将客户端添加到集合
-        sseClients.add(res)
-        console.log(`[SSE] 客户端连接，当前连接数: ${sseClients.size}`)
-
-        // 启动心跳（如果还没启动）
-        startHeartbeat()
-
-        // 设置空闲超时
-        setIdleTimeout(res)
-
-        // 客户端断开连接时，从集合中移除
-        req.on('close', () => {
-          sseClients.delete(res)
-          clearIdleTimeout(res)
-          console.log(`[SSE] 客户端断开，当前连接数: ${sseClients.size}`)
-
-          // 如果没有客户端了，停止心跳
-          if (sseClients.size === 0) {
-            stopHeartbeat()
-          }
-        })
-
-        // 监听写入错误
-        res.on('error', (err) => {
-          console.error('[SSE] 写入错误:', err.message)
-          sseClients.delete(res)
-          clearIdleTimeout(res)
-        })
-      } else {
-        // 404 其他路径
-        res.writeHead(404, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({ error: 'Not Found' }))
-      }
+      res.writeHead(404, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ error: 'Not Found' }))
     })
 
     sseServer.listen(ssePort, () => {
       console.log(`[SSE] 服务器已启动，监听端口: ${ssePort}`)
-      console.log(`[SSE] 端点: http://localhost:${ssePort}/ai-analysis-progress`)
+      console.log(`[SSE] 服务器已就绪`)
       resolve(ssePort)
     })
 

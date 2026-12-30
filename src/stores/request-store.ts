@@ -178,43 +178,37 @@ export const useRequestStore = defineStore('request', () => {
     // 增量更新索引（避免全量重建）
     appendToIndexMap(startIdx, batch)
 
-    // 超出上限，淘汰最老的未选中请求
-    if (requests.value.length > MAX_MEMORY_REQUESTS) {
-      const excess = requests.value.length - MAX_MEMORY_REQUESTS
+    evictExcessRequests()
+  }
 
-      // requests.value 顺序为 [oldest, ..., newest]（push 追加）
-      // 最老的请求在数组开头，优先淘汰
-      const toRemoveIds = new Set<string>()
+  function evictExcessRequests(): void {
+    if (requests.value.length <= MAX_MEMORY_REQUESTS) return
+    const excess = requests.value.length - MAX_MEMORY_REQUESTS
+    const toRemoveIds = new Set<string>()
 
-      // 第一遍：收集最老的未选中请求
+    for (let i = 0; i < requests.value.length && toRemoveIds.size < excess; i++) {
+      const req = requests.value[i]
+      if (!req.selected && !req.checked) {
+        toRemoveIds.add(req.id)
+      }
+    }
+
+    if (toRemoveIds.size < excess) {
       for (let i = 0; i < requests.value.length && toRemoveIds.size < excess; i++) {
         const req = requests.value[i]
-        if (!req.selected && !req.checked) {
+        if (!toRemoveIds.has(req.id)) {
           toRemoveIds.add(req.id)
         }
       }
-
-      // 第二遍：如果还不够，收集最老的已选中请求（强制淘汰）
-      if (toRemoveIds.size < excess) {
-        for (let i = 0; i < requests.value.length && toRemoveIds.size < excess; i++) {
-          const req = requests.value[i]
-          if (!toRemoveIds.has(req.id)) {
-            toRemoveIds.add(req.id)
-          }
-        }
-      }
-
-      // 单次 filter 创建新数组（比原来 reverse + 多次遍历更高效）
-      requests.value = requests.value.filter((r) => !toRemoveIds.has(r.id))
-      // 淘汰后必须重建索引（元素位置变了）
-      rebuildIndexMap()
-
-      // 同步清理 selectedRequest 和 checkedRequests
-      if (selectedRequest.value && toRemoveIds.has(selectedRequest.value.id)) {
-        selectedRequest.value = null
-      }
-      checkedRequests.value = checkedRequests.value.filter((r) => !toRemoveIds.has(r.id))
     }
+
+    requests.value = requests.value.filter((r) => !toRemoveIds.has(r.id))
+    rebuildIndexMap()
+
+    if (selectedRequest.value && toRemoveIds.has(selectedRequest.value.id)) {
+      selectedRequest.value = null
+    }
+    checkedRequests.value = checkedRequests.value.filter((r) => !toRemoveIds.has(r.id))
   }
 
   /** 启动 flush 定时器（递归 setTimeout，支持动态间隔） */
@@ -459,6 +453,7 @@ export const useRequestStore = defineStore('request', () => {
     request.deviceName = deviceAliases.value[request.clientIp] || request.clientIp
     request.selected = false
     request.checked = false
+    if (request.isAiReplay === undefined) request.isAiReplay = false
 
     // GraphQL 检测
     if (isGraphQLRequest(request)) {
@@ -507,6 +502,52 @@ export const useRequestStore = defineStore('request', () => {
     }
 
     console.warn('[Store] updateRequest: 未找到请求 ID', id)
+  }
+
+  /** 将 Agent 确认后的重放结果写回当前列表，不改变选中 */
+  function insertAiReplayRequest(input: {
+    method: CaptureRequest['method']
+    url: string
+    requestHeaders: CaptureRequest['requestHeaders']
+    requestBody: string
+    statusCode: number | null
+    duration: number | null
+    responseHeaders: CaptureRequest['responseHeaders']
+    responseBody: string
+  }): CaptureRequest {
+    let host = ''
+    let path = input.url
+    try {
+      const parsed = new URL(input.url)
+      host = parsed.host
+      path = parsed.pathname || '/'
+    } catch {
+      host = ''
+    }
+    const request: CaptureRequest = {
+      id: `ai-replay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      method: input.method,
+      url: input.url,
+      path,
+      host,
+      statusCode: input.statusCode,
+      duration: input.duration,
+      requestHeaders: input.requestHeaders,
+      requestBody: input.requestBody,
+      responseHeaders: input.responseHeaders,
+      responseBody: input.responseBody,
+      clientIp: 'ai-replay',
+      deviceName: 'AI 重放',
+      capturedAt: new Date().toISOString(),
+      isRecorded: false,
+      selected: false,
+      checked: false,
+      isAiReplay: true,
+    }
+    requests.value.push(request)
+    requestIndexMap.set(request.id, requests.value.length - 1)
+    evictExcessRequests()
+    return request
   }
 
   /** 清空所有请求 */
@@ -903,7 +944,10 @@ export const useRequestStore = defineStore('request', () => {
       domainFiltersJson: JSON.stringify(domainFilters.value),
     }
 
-    const result = await ipc.session.save(session)
+    const result = await ipc.session.save({
+      session,
+      requests: JSON.parse(JSON.stringify(requests.value)),
+    })
     if (!result.success) {
       throw new Error(result.error || '保存会话失败')
     }
@@ -1062,6 +1106,7 @@ export const useRequestStore = defineStore('request', () => {
     advancedFilteredCount,
     // ===== 既有 Actions =====
     addRequest,
+    insertAiReplayRequest,
     clearRequests,
     removeRequest,
     selectRequest,

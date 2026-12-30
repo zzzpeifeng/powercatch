@@ -40,9 +40,9 @@
 
         <div class="menu-divider"></div>
 
-        <!-- AI 代码分析 -->
-        <div class="menu-item" @click="handleAiAnalysis">
-          <span class="menu-label">AI 代码分析</span>
+        <!-- 加入 Agent 对话 -->
+        <div class="menu-item" @click="handleAddToAgent">
+          <span class="menu-label">加入 Agent 对话</span>
         </div>
 
         <div class="menu-divider"></div>
@@ -117,10 +117,9 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { useBreakpointStore } from '../stores/breakpoint-store'
 import { useRequestStore } from '../stores/request-store'
-import { useAiAnalysisStore } from '../stores/ai-analysis-store'
+import { useAgentStore } from '../stores/agent-store'
 import { generateCurl } from '../utils/curl-generator'
 import {
   exportPostmanCollection,
@@ -146,8 +145,7 @@ const emit = defineEmits<{
 
 const breakpointStore = useBreakpointStore()
 const requestStore = useRequestStore()
-const router = useRouter()
-const aiAnalysisStore = useAiAnalysisStore()
+const agentStore = useAgentStore()
 
 // 子菜单状态
 const showSubmenu = ref(false)
@@ -200,20 +198,11 @@ async function handleAddBreakpoint(stage: 'request' | 'response' | 'both') {
   handleClose()
   }
 
-  // AI 代码分析
-  async function handleAiAnalysis() {
+  function handleAddToAgent() {
     if (!props.request) return
-    // 通过 query 参数把请求信息传给 AiAnalysisView
-    await router.push({
-      path: '/ai-analysis',
-      query: {
-        method: props.request.method,
-        url: props.request.url,
-        path: props.request.url.replace(/^https?:\/\/[^/]+/, '') || '/',
-        requestBody: props.request.requestBody || undefined,
-        requestHeaders: props.request.requestHeaders ? JSON.stringify(props.request.requestHeaders) : undefined,
-      },
-    })
+    requestStore.selectRequest(props.request)
+    agentStore.addReference(props.request)
+    agentStore.focusInput()
     handleClose()
   }
 

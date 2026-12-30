@@ -1000,4 +1000,28 @@ describe('request-store', () => {
       expect(store.canCompare).toBe(true) // still 2 checked
     })
   })
+
+  describe('insertAiReplayRequest', () => {
+    it('writes back an AI replay record without changing the current selection', () => {
+      const store = useRequestStore()
+      store.addRequest(makeRequest({ id: 'orig' }))
+      store.flushPending()
+      store.selectRequest(store.requests[0])
+
+      const written = store.insertAiReplayRequest({
+        method: 'POST',
+        url: 'https://example.com/api/replay',
+        requestHeaders: { 'Content-Type': 'application/json' },
+        requestBody: '{"ok":true}',
+        statusCode: 200,
+        duration: 12,
+        responseHeaders: { 'Content-Type': 'application/json' },
+        responseBody: '{"ok":true}',
+      })
+
+      expect(written.isAiReplay).toBe(true)
+      expect(store.requests.some((item) => item.id === written.id && item.isAiReplay)).toBe(true)
+      expect(store.selectedRequest?.id).toBe('orig')
+    })
+  })
 })
